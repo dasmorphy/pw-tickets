@@ -1,8 +1,13 @@
 <div class="documents-section">
     <div class="section-title">
         <div>
-            <h3>Documentos <small>(opcional)</small></h3>
-            <p>Adjunte hasta {{ maxFiles }} archivos: PDF, imágenes, Word, Excel, PowerPoint, CSV o TXT. Máximo {{ maxSizeMb }} MB por archivo.</p>
+            @if (imagesOnly) {
+                <h3>Imágenes <small>(opcional)</small></h3>
+                <p>Adjunte hasta {{ maxFiles }} imágenes: PNG, JPG, WEBP, GIF o BMP. Máximo {{ maxSizeMb }} MB por archivo.</p>
+            } @else {
+                <h3>Documentos <small>(opcional)</small></h3>
+                <p>Adjunte hasta {{ maxFiles }} archivos: PDF, imágenes, Word, Excel, PowerPoint, CSV o TXT. Máximo {{ maxSizeMb }} MB por archivo.</p>
+            }
         </div>
         <span class="count-badge">{{ files.length }} / {{ maxFiles }}</span>
     </div>
@@ -20,7 +25,7 @@
     } @else {
         <div class="limit-reached">
             <i class="pi pi-info-circle"></i>
-            <span>Alcanzó el límite de {{ maxFiles }} documentos. Quite uno para agregar otro.</span>
+            <span>Alcanzó el límite de {{ maxFiles }} {{ imagesOnly ? 'imágenes' : 'documentos' }}. Quite uno para agregar otro.</span>
         </div>
     }
 

@@ -9,6 +9,8 @@ const ALLOWED_EXTENSIONS = [
     'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'heic',
     'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'txt',
 ];
+// Registros técnicos de campo: solo imágenes (utils/inspection_documents.py IMAGE_EXTENSIONS)
+const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'];
 
 @Component({
     selector: 'app-document-upload',
@@ -28,8 +30,16 @@ export class DocumentUploadComponent {
     @Input() maxFiles = 5;
     @Input() maxSizeMb = 10;
     @Input() disabled = false;
+    /** Solo admite imágenes (registros técnicos de Soportes / Asistencias). */
+    @Input() imagesOnly = false;
 
-    readonly accept = ALLOWED_EXTENSIONS.map(ext => `.${ext}`).join(',');
+    get allowedExtensions(): string[] {
+        return this.imagesOnly ? IMAGE_EXTENSIONS : ALLOWED_EXTENSIONS;
+    }
+
+    get accept(): string {
+        return this.allowedExtensions.map(ext => `.${ext}`).join(',');
+    }
     dragging = false;
 
     get remaining(): number {
@@ -71,7 +81,7 @@ export class DocumentUploadComponent {
             if (duplicated) {
                 continue;
             }
-            if (!ALLOWED_EXTENSIONS.includes(this.extension(file.name))) {
+            if (!this.allowedExtensions.includes(this.extension(file.name))) {
                 rejected.push(`${file.name} (tipo no permitido)`);
                 continue;
             }
@@ -83,7 +93,7 @@ export class DocumentUploadComponent {
         }
 
         if (accepted.length > this.remaining) {
-            this.utilsService.onWarn(`Solo se pueden adjuntar hasta ${this.maxFiles} documentos.`);
+            this.utilsService.onWarn(`Solo se pueden adjuntar hasta ${this.maxFiles} ${this.imagesOnly ? 'imágenes' : 'documentos'}.`);
             accepted.splice(this.remaining);
         }
 

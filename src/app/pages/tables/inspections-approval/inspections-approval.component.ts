@@ -7,15 +7,15 @@ import { SplitButtonModule } from 'primeng/splitbutton';
 import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { forkJoin } from 'rxjs';
 import { GlpiService } from 'src/app/services/glpi.service';
 import { UserService } from 'src/app/services/user.service';
 import { UtilsService } from 'src/app/services/utils.service';
 import { TicketDetailSidebarComponent } from 'src/app/components/modals/ticket-detail-sidebar/ticket-detail-sidebar.component';
+import { SupportRecordsComponent } from 'src/app/components/support-records/support-records.component';
 
 // inspections: registros técnicos de Inspecciones pendientes de aprobación (/register-technical)
-// supports: Soportes sin aprobar (/inspection?pending_approve_support=true) +
-//           registros técnicos de Asistencias pendientes de aprobación (/register-technical)
+// supports: Soportes y Asistencias sin aprobar (/inspection?pending_approve_support=true),
+//           tengan o no registros técnicos
 type ApprovalView = 'inspections' | 'supports';
 
 const ASSISTANCE_TYPE = 'Asistencia';
@@ -24,7 +24,7 @@ const PENDING_APPROVAL = 'Pendiente aprobación';
 @Component({
   selector: 'app-inspections-approval',
   standalone: true,
-  imports: [CommonModule, ButtonModule, DialogModule, SplitButtonModule, TableModule, ToastModule, TooltipModule, TicketDetailSidebarComponent],
+  imports: [CommonModule, ButtonModule, DialogModule, SplitButtonModule, TableModule, ToastModule, TooltipModule, TicketDetailSidebarComponent, SupportRecordsComponent],
   templateUrl: './inspections-approval.component.html',
   styleUrls: ['./inspections-approval.component.sass']
 })
@@ -39,15 +39,11 @@ export class InspectionsApprovalComponent {
     status: PENDING_APPROVAL,
     type: ['Inspección'],
   };
-  // El Soporte se aprueba con approve-support
+  // El Soporte se aprueba con approve-support y la Asistencia con
+  // approve-technical-inspection; ambos quedan con approve_support = true
   supportFilters: any = {
-    type: ['Soporte'],
+    type: ['Soporte', ASSISTANCE_TYPE],
     pending_approve_support: true,
-  };
-  // La Asistencia sigue el flujo normal: se aprueba con su registro técnico
-  assistanceFilters: any = {
-    status: PENDING_APPROVAL,
-    type: [ASSISTANCE_TYPE],
   };
   user_session: any;
   selectedTicket: any;
@@ -87,7 +83,6 @@ export class InspectionsApprovalComponent {
       // /register-technical filtra por responsible (oculta las Asistencias en
       // management_status Completado); /inspection, por responsible_id
       this.filters.responsible = this.user_session?.id_user
-      this.assistanceFilters.responsible = this.user_session?.id_user
       this.supportFilters.responsible_id = this.user_session?.id_user
     }
 
@@ -136,19 +131,16 @@ export class InspectionsApprovalComponent {
     return this.selectedTicket?.type === ASSISTANCE_TYPE;
   }
 
-  // La Asistencia viene de /register-technical: se muestra como registro técnico
+  // Soportes y Asistencias vienen de /inspection: se muestran como inspección
   get detailType(): 'inspection' | 'technical' {
-    return this.isSupportView && !this.isAssistance ? 'inspection' : 'technical';
+    return this.isSupportView ? 'inspection' : 'technical';
   }
 
   fetchSupports() {
     this.supportLoading = true;
-    forkJoin({
-      supports: this.glpiService.getInspectionTechnical(this.supportFilters),
-      assistances: this.glpiService.getTicketsTechnical(this.assistanceFilters),
-    }).subscribe({
-      next: ({ supports, assistances }: any) => {
-        this.supportTickets = [...(supports?.data ?? []), ...(assistances?.data ?? [])]
+    this.glpiService.getInspectionTechnical(this.supportFilters).subscribe({
+      next: (response: any) => {
+        this.supportTickets = [...(response?.data ?? [])]
           .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
         this.supportLoading = false;
       },

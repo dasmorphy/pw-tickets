@@ -85,6 +85,8 @@ export class InspectionFormComponent {
             // Solo para Soporte, en lugar de commitment_date
             start_date: [null],
             end_date: [null],
+            // Solo Soporte / Asistencia: id_user del personal técnico (como al crear un proyecto)
+            assigned_technicians: [[] as string[]],
             // requires_material: [false],
             requires_monitoring: [false],
             title_ticket: ['', Validators.required],
@@ -101,7 +103,7 @@ export class InspectionFormComponent {
         return this.SUPPORT_TYPES.includes(this.ticketForm.get('type')?.value);
     }
 
-    /** Soporte y Asistencia usan fecha inicio y fin; Inspección, la fecha compromiso. */
+    /** Soporte y Asistencia usan fecha inicio y fin y personal técnico; Inspección, la fecha compromiso. */
     private applyTypeValidators(type: string) {
         const support = this.SUPPORT_TYPES.includes(type);
         const required = (name: string, isRequired: boolean) => {
@@ -112,6 +114,7 @@ export class InspectionFormComponent {
         required('commitment_date', !support);
         required('start_date', support);
         required('end_date', support);
+        required('assigned_technicians', support);
     }
     
     ngOnInit() {
@@ -254,6 +257,8 @@ export class InspectionFormComponent {
                 commitment_date: this.isSupport ? null : this.ticketForm.value.commitment_date,
                 start_date: this.isSupport ? start_date : null,
                 end_date: this.isSupport ? end_date : null,
+                // La Inspección asigna su personal técnico al crear el proyecto
+                assigned_technicians: this.isSupport ? this.ticketForm.value.assigned_technicians : [],
                 user: this.user_session?.user
             };
 
@@ -314,6 +319,7 @@ export class InspectionFormComponent {
             commitment_date: commitmentDate,
             start_date: dataTicket?.start_date ? new Date(dataTicket.start_date) : null,
             end_date: dataTicket?.end_date ? new Date(dataTicket.end_date) : null,
+            assigned_technicians: (dataTicket?.assigned_technicians ?? []).map((technician: any) => technician.id_user),
             responsible_id: dataTicket?.responsible_id,
             responsible_name: dataTicket?.responsible_name,
             // requires_material: dataTicket?.requires_material ?? false,

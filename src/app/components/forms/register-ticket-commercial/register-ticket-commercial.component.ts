@@ -246,7 +246,7 @@ export class RegisterTicketCommercialComponent {
 
     getUsersCommercial(sales_user?: string): void {
         this.userService.getUsers({
-            roles: ['asesor_ventas']
+            roles: ['asesor_ventas', 'jefe_comercial']
         }).subscribe({
             next: (data: any) => {
                 if (sales_user) {

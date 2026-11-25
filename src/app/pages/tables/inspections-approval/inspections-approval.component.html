@@ -71,9 +71,14 @@
         [showCurrentPageReport]="false"
         rowStyleClass="custom-row-height"
         styleClass="requests-table"
+        dataKey="id_inspection"
+        rowExpandMode="single"
       >
         <ng-template pTemplate="header">
           <tr>
+            @if (isSupportView) {
+              <th><span class="sr-only">Expandir</span></th>
+            }
             <th>Solicitud</th>
             <th>Fecha</th>
             <th>Cliente</th>
@@ -85,8 +90,15 @@
             <th class="actions-heading"><span class="sr-only">Acciones</span></th>
           </tr>
         </ng-template>
-        <ng-template pTemplate="body" let-request>
+        <ng-template pTemplate="body" let-request let-expanded="expanded">
           <tr>
+            @if (isSupportView) {
+              <td>
+                <p-button type="button" [pRowToggler]="request" [text]="true" [rounded]="true" [plain]="true"
+                  [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                  [attr.aria-label]="expanded ? 'Ocultar registros técnicos' : 'Ver registros técnicos'"></p-button>
+              </td>
+            }
             <td>{{ request.code_management ?? request.code ?? request.title_ticket ?? 'N/A' }}</td>
             <td>
               <span class="date" tooltipPosition="top"
@@ -115,9 +127,19 @@
             </td>
           </tr>
         </ng-template>
+        <!-- Soporte / Asistencia: personal técnico y registros técnicos (como Proyectos técnicos) -->
+        <ng-template pTemplate="rowexpansion" let-request>
+          <tr>
+            <td colspan="10">
+              <app-support-records [technicians]="request.assigned_technicians"
+                [records]="request.record_technical" [inspection]="request"
+                (recordDeleted)="fetchSupports()"></app-support-records>
+            </td>
+          </tr>
+        </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="9" class="empty-state"><i class="pi pi-inbox"></i>
+            <td colspan="10" class="empty-state"><i class="pi pi-inbox"></i>
               <strong>{{ isSupportView ? 'No hay soportes / asistencias por aprobar' : 'No hay solicitudes' }}</strong>
               <span>Intenta actualizar la información.</span></td>
           </tr>

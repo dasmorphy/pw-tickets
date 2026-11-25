@@ -3,9 +3,9 @@
 <main class="detail-page">
   <div class="detail-shell">
     <nav class="breadcrumb" aria-label="Navegación">
-      <a routerLink="/tickets-tecnicos">Tickets</a>
+      <a [routerLink]="backRoute">{{ isFieldRecord ? 'Soportes / Asistencias' : 'Tickets' }}</a>
       <i class="pi pi-chevron-right"></i>
-      <span>Inspección {{ ticket }}</span>
+      <span>{{ isFieldRecord ? (ticketDetails?.type ?? 'Soporte') : 'Inspección' }} {{ ticket }}</span>
     </nav>
 
     <section class="ticket-summary">
@@ -37,7 +37,7 @@
     </section>
     <section class="info-card commercial-card">
         <header><span class="commercial-icon"><i class="pi pi-cog"></i></span>
-            <h2>{{ ticketIdEdit ? 'Editar registro' : 'Registro' }}</h2>
+            <h2>{{ isFieldRecord ? 'Editar registro técnico' : ticketIdEdit ? 'Editar registro' : 'Registro' }}</h2>
             @if (ticketIdEdit && codeManagement) {
                 <span class="count-badge">{{ codeManagement }}</span>
             }
@@ -47,6 +47,46 @@
         </header>
 
         <form [formGroup]="ticketForm" class="commercial-form" (ngSubmit)="saveTicket()">
+            @if (isFieldRecord) {
+                @if (fieldRecordLocked) {
+                    <div class="materials-empty">
+                        <i class="pi pi-lock"></i>
+                        <span>El caso ya está aprobado o fuera de Técnica; el registro no se puede editar.</span>
+                    </div>
+                }
+
+                <div class="form-section">
+                    <div class="section-title">
+                        <div>
+                            <h3>Datos del registro</h3>
+                            <p>Vehículo, estado y personal técnico que participó.</p>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="technical_staff">Personal técnico</label>
+                        <p-multiSelect inputId="technical_staff" formControlName="technical_staff"
+                            [options]="technicianOptions" optionLabel="label" optionValue="id_user"
+                            display="chip" [filter]="true" placeholder="Seleccione el personal"
+                            emptyMessage="Sin técnicos asignados al caso" styleClass="w-full"
+                            appendTo="body"></p-multiSelect>
+                    </div>
+
+                    <div class="field">
+                        <label for="vehicle">Vehículo</label>
+                        <input pInputText id="vehicle" type="text" class="w-full" maxlength="50"
+                            formControlName="vehicle" placeholder="Placa del vehículo" />
+                    </div>
+
+                    <div class="field">
+                        <label for="record_status">Estado</label>
+                        <p-dropdown inputId="record_status" formControlName="record_status"
+                            [options]="recordStatusOptions" placeholder="Seleccione el estado"
+                            styleClass="w-full" appendTo="body"></p-dropdown>
+                    </div>
+                </div>
+            }
+
             <div class="form-section">
                 <div class="section-title">
                     <div>
@@ -164,7 +204,12 @@
                     </div>
                 </div>
 
-                <p-editor formControlName="description" placeholder="Escriba la descripción..."
+                @if (isFieldRecord) {
+                    <!-- La app guarda y muestra el resumen como texto plano -->
+                    <textarea pInputTextarea formControlName="description" rows="20" class="w-full h-10rem"
+                        placeholder="Escriba el resumen del trabajo..."></textarea>
+                } @else {
+                <p-editor formControlName="description" placeholder="Escriba la descripción..." 
                     [style]="{ height: '220px' }">
                     <ng-template pTemplate="header">
                         <span class="ql-formats">
@@ -196,17 +241,38 @@
                         </span>
                     </ng-template>
                 </p-editor>
+                }
             </div>
 
-            @if (!ticketIdEdit) {
+            @if (isFieldRecord) {
+                @if (currentImages.length) {
+                    <div class="form-section">
+                        <div class="section-title">
+                            <div>
+                                <h3>Imágenes del registro</h3>
+                                <p>Las nuevas imágenes se agregan a estas.</p>
+                            </div>
+                            <span class="count-badge">{{ currentImages.length }}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            @for (image of currentImages; track image) {
+                                <p-image [src]="imageUrl(image)" alt="Imagen del registro" width="110" height="140"
+                                    loading="lazy" [preview]="true" appendTo="body"></p-image>
+                            }
+                        </div>
+                    </div>
+                }
+                <app-document-upload [(files)]="documents" [imagesOnly]="true"
+                    [disabled]="loadingTicket || fieldRecordLocked"></app-document-upload>
+            } @else if (!ticketIdEdit) {
                 <app-document-upload [(files)]="documents" [disabled]="loadingTicket"></app-document-upload>
             }
 
             <div class="form-actions">
                 <p-button type="button" label="Cancelar" [outlined]="true" styleClass="cancel-button"
-                    [routerLink]="ticketIdEdit ? '/tickets-tecnicos' : '/solicitudes'"></p-button>
+                    [routerLink]="ticketIdEdit ? backRoute : '/solicitudes'"></p-button>
                 <p-button type="submit" [label]="ticketIdEdit ? 'Guardar cambios' : 'Guardar'" icon="pi pi-save"
-                    styleClass="save-button" [disabled]="loadingTicket"></p-button>
+                    styleClass="save-button" [disabled]="loadingTicket || (isFieldRecord && fieldRecordLocked)"></p-button>
             </div>
         </form>
     </section>

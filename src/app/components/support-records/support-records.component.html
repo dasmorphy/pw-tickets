@@ -1,0 +1,173 @@
+<div class="support-records">
+  <div class="technicians">
+    <span class="technicians-label">Personal técnico:</span>
+    @for (technician of technicians ?? []; track technician.id_user) {
+      <span class="technician-chip"><i class="pi pi-user"></i>{{ technician.fullname ?? technician.user ?? 'N/A' }}</span>
+    } @empty {
+      <span class="technicians-empty">Sin personal técnico asignado</span>
+    }
+  </div>
+
+  <p-table [value]="records ?? []" class="w-full" styleClass="w-full">
+    <ng-template pTemplate="header">
+      <tr>
+        <th scope="col">Acciones</th>
+        <th scope="col">Fecha</th>
+        <th scope="col">Resumen</th>
+        <th scope="col">Registrado por</th>
+        <th scope="col">Estado</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-record>
+      <tr>
+        <td class="record-actions">
+          <i class="pi pi-eye cursor-pointer mr-2" pTooltip="Ver detalles" tooltipPosition="top"
+            (click)="viewDetails(record)"></i>
+          @if (isFieldRecord(record) && canEditRecords) {
+            <i class="pi pi-pencil cursor-pointer mr-2" pTooltip="Editar registro" tooltipPosition="top"
+              (click)="editRecord(record)"></i>
+          }
+          @if (!isFieldRecord(record)) {
+            <i class="pi cursor-pointer mr-2" [class.pi-file-pdf]="!isWorking" [class.pi-spin]="isWorking"
+              [class.pi-spinner]="isWorking" pTooltip="Descargar informe" tooltipPosition="top"
+              (click)="!isWorking && generatePdf(record)"></i>
+          }
+          @if (canDelete() && !isFieldRecord(record)) {
+            <i class="pi pi-trash cursor-pointer" pTooltip="Eliminar" tooltipPosition="top"
+              (click)="confirmDelete(record)"></i>
+          }
+        </td>
+        <td [title]="record?.created_at ? 'Hora de registro: ' + (record.created_at | date:'HH:mm':'UTC') : ''">
+          {{ record?.created_at ? (record.created_at | date:'dd/MM/yyyy':'UTC') : 'N/A' }}
+        </td>
+        <td>{{ record?.resume || 'N/A' }}</td>
+        <td>{{ record?.created_by ?? 'N/A' }}</td>
+        <td>
+          <p-tag [value]="record?.status ?? 'N/A'" [severity]="utilsService.getSeverityPurchaseOrder(record?.status ?? '')"></p-tag>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="5" class="text-center">Sin registros técnicos.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<!-- Confirmación de borrado (igual que en Proyectos técnicos) -->
+<p-dialog [closable]="false" [(visible)]="showDelete" [draggable]="false" [modal]="true" appendTo="body"
+  styleClass="support-record-dialog support-record-delete"
+  [style]="{ width: 'min(23rem, calc(100vw - 2rem))', 'border-radius': '32px' }">
+  <ng-template pTemplate="header">
+    <div class="w-full" style="display: grid; place-items: center;">
+      <i class="pi pi-exclamation-circle mt-4" style="color: #EB6506; font-size: 40px;"></i>
+      <h1 style="margin: 0; font-size: 22px;" class="text-center mt-3">¿Está seguro de continuar?</h1>
+    </div>
+  </ng-template>
+
+  <p class="text-center m-0" style="color: #6f7d95; font-size: .85rem;">
+    Se eliminará el registro N. {{ recordNumber(selectedRecord) }}
+  </p>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-content-center gap-3 mt-3" style="font-size: 15px;">
+      <p-button label="Eliminar" [loading]="isWorking" (onClick)="deleteRecord()" styleClass="bg-btn-primary w-full">
+      </p-button>
+      <p-button label="Cancelar" [disabled]="isWorking" (onClick)="showDelete = false" styleClass="bg-btn-cancel w-full">
+      </p-button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Detalle del registro técnico (igual que en Proyectos técnicos) -->
+<p-dialog [closable]="false" [(visible)]="showDetail" [draggable]="false" [modal]="true" appendTo="body"
+  styleClass="support-record-dialog"
+  [style]="{ width: 'min(36rem, calc(100vw - 2rem))', 'border-radius': '32px' }">
+  <ng-template pTemplate="header">
+    <div class="w-full" style="display: grid; place-items: center;">
+      <h1 style="margin: 0; font-size: 22px;" class="text-center mt-5">Detalle del registro</h1>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <div class="flex justify-content-between card-info gap-2">
+      <div class="flex flex-column">
+        <div class="flex flex-column">
+          <span class="font-bold cab-label">N. REGISTRO: </span>
+          <span style="font-size: 23px;" class="font-bold mt-1">{{ recordNumber(selectedRecord) }}</span>
+        </div>
+
+        <div class="flex align-items-center mt-4">
+          <i style="font-size: 0.8rem;" class="pi pi-calendar mr-2"></i>
+          <span>{{ selectedRecord?.created_at | date:'dd/MM/yyyy':'UTC' }}</span>
+          <i class="pi pi-clock mr-2 ml-2" style="font-size: 0.8rem;"></i>
+          <span>{{ selectedRecord?.created_at | date:'HH:mm':'UTC' }}</span>
+        </div>
+      </div>
+
+      <div class="i-log">
+        <i class="pi pi-file-check" style="color: #0056b3; font-size: 30px;"></i>
+      </div>
+    </div>
+
+    <div class="div-responsive mt-2 gap-2">
+      <div class="flex flex-column w-full card-info">
+        <i class="pi pi-wrench mb-3" style="color: #0056b3;"></i>
+        <span class="font-bold cab-label">{{ (inspection?.type ?? 'Solicitud') | uppercase }}: </span>
+        <span class="det-label">{{ inspection?.code ?? 'N/A' }}</span>
+      </div>
+
+      <div class="flex flex-column w-full card-info">
+        <i class="pi pi-building mb-3" style="color: #0056b3;"></i>
+        <span class="font-bold cab-label">CLIENTE: </span>
+        <span class="det-label">{{ inspection?.client_name ?? 'N/A' }}</span>
+      </div>
+
+      <div class="flex flex-column w-full card-info">
+        <i class="pi pi-map-marker mb-3" style="color: #0056b3;"></i>
+        <span class="font-bold cab-label">UBICACIÓN: </span>
+        <span class="det-label">{{ inspection?.location_name ?? inspection?.ubication_name ?? 'N/A' }}</span>
+      </div>
+
+      <div class="flex flex-column w-full card-info">
+        <i class="pi pi-truck mb-3" style="color: #0056b3;"></i>
+        <span class="font-bold cab-label">VEHÍCULO: </span>
+        <span class="det-label">{{ selectedRecord?.vehicle || 'N/A' }}</span>
+      </div>
+    </div>
+
+    <div class="flex flex-column card-info mt-2 gap-2">
+      <span class="font-bold cab-label">RESUMEN: </span>
+      <span class="det-label">{{ selectedRecord?.resume ?? 'N/A' }}</span>
+    </div>
+
+    <div class="flex card-info mt-2 gap-2">
+      <div class="det-avatar">
+        <i class="pi pi-user-edit" style="color: #0056b3;"></i>
+      </div>
+      <div class="flex flex-column">
+        <span class="font-bold cab-label">REGISTRADO POR: </span>
+        <span class="det-label">{{ selectedRecord?.created_by ?? 'N/A' }}</span>
+      </div>
+    </div>
+
+    @if (selectedRecord?.images?.length) {
+      <h4 class="mt-4">IMÁGENES</h4>
+      <div class="div-responsive mt-3">
+        @for (image of selectedRecord?.images ?? []; track image) {
+          <div class="flex justify-content-center">
+            <p-image [src]="imageUrl(image)" alt="registros" width="140" height="190" loading="lazy"
+              [preview]="true" appendTo="body" imageClass="finding-image"></p-image>
+          </div>
+        }
+      </div>
+    }
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-content-center gap-3 mt-3" style="font-size: 15px;">
+      <p-button label="Cerrar" (onClick)="closeDetail()" styleClass="bg-btn-cancel w-full"></p-button>
+    </div>
+  </ng-template>
+</p-dialog>

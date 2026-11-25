@@ -8,7 +8,15 @@ import { UtilsService } from 'src/app/services/utils.service';
 
 export type TicketDetailType = 'inspection' | 'technical' | 'commercial' | 'financial';
 
-type FieldFormat = 'text' | 'date' | 'datetime' | 'currency' | 'percent' | 'bool' | 'longtext';
+type FieldFormat = 'text' | 'date' | 'datetime' | 'currency' | 'percent' | 'bool' | 'longtext' | 'people';
+
+interface AssignedTechnician {
+    id_user: string;
+    fullname: string;
+    user: string;
+}
+
+const SUPPORT_TYPES = ['Soporte', 'Asistencia'];
 
 interface DetailField {
     label: string;
@@ -80,7 +88,17 @@ export class TicketDetailSidebarComponent implements OnChanges {
     private loadingCatalog = false;
 
     get typeInfo() {
-        return TYPE_LABELS[this.type] ?? TYPE_LABELS.inspection;
+        const info = TYPE_LABELS[this.type] ?? TYPE_LABELS.inspection;
+        // Soporte / Asistencia abiertos desde su tabla: se muestra su tipo en lugar de "Inspección"
+        if (this.type === 'inspection' && this.isSupport) {
+            return { label: this.data.type, icon: 'pi pi-wrench' };
+        }
+        return info;
+    }
+
+    /** Soporte o Asistencia (usan fechas inicio/fin y personal técnico asignado). */
+    get isSupport(): boolean {
+        return SUPPORT_TYPES.includes(this.data?.type ?? this.inspectionData?.type);
     }
 
     get headerCode(): string {
@@ -99,6 +117,7 @@ export class TicketDetailSidebarComponent implements OnChanges {
     }
 
     ngOnChanges(): void {
+        this.inspectionData = null;
         if (!this.data) {
             this.sections = [];
             this.auditFields = [];
@@ -126,13 +145,18 @@ export class TicketDetailSidebarComponent implements OnChanges {
     }
 
     isEmpty(value: any): boolean {
-        return value === null || value === undefined || value === '';
+        return value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
     }
 
     private buildSections(): DetailSection[] {
         const d = this.data;
+        const support = this.isSupport;
+        // Los registros técnico/comercial/financiero no traen los técnicos: se toman del GET de la inspección
+        const technicians: AssignedTechnician[] = d.assigned_technicians ?? this.inspectionData?.assigned_technicians ?? [];
+        const caseTitle: string = support ? (d.type ?? this.inspectionData?.type) : 'Inspección';
+        const caseIcon = support ? 'pi pi-wrench' : 'pi pi-search';
         const inspectionFields: DetailField[] = [
-            { label: 'Inspección', value: d.code },
+            { label: support ? 'Código' : 'Inspección', value: d.code },
             { label: 'Título', value: d.title_ticket },
             { label: 'Cliente', value: d.client_name },
             { label: 'Ubicación', value: d.location_name },
@@ -140,10 +164,15 @@ export class TicketDetailSidebarComponent implements OnChanges {
             { label: 'Tipo de caso', value: d.case_type },
             { label: 'Prioridad', value: d.priority },
             { label: 'Responsable', value: d.responsible_name },
-            ...(['Soporte', 'Asistencia'].includes(d.type)
+            ...(support
                 ? [
                     { label: 'Fecha inicio', value: d.start_date, format: 'date' },
                     { label: 'Fecha fin', value: d.end_date, format: 'date' },
+                    {
+                        label: 'Personal técnico',
+                        value: technicians.map(technician => technician.fullname || technician.user),
+                        format: 'people',
+                    },
                 ] as DetailField[]
                 : [{ label: 'Fecha compromiso', value: d.commitment_date, format: 'date' } as DetailField]),
         ];
@@ -163,7 +192,7 @@ export class TicketDetailSidebarComponent implements OnChanges {
                             ...flowFields,
                         ]
                     },
-                    { title: 'Inspección', icon: 'pi pi-search', fields: inspectionFields },
+                    { title: caseTitle, icon: caseIcon, fields: inspectionFields },
                 ];
 
             case 'commercial':
@@ -188,7 +217,7 @@ export class TicketDetailSidebarComponent implements OnChanges {
                             ...(d.reason_loss ? [{ label: 'Motivo de pérdida', value: d.reason_loss, format: 'longtext' as FieldFormat }] : []),
                         ]
                     },
-                    { title: 'Inspección', icon: 'pi pi-search', fields: inspectionFields },
+                    { title: caseTitle, icon: caseIcon, fields: inspectionFields },
                 ];
 
             case 'financial':
@@ -206,13 +235,13 @@ export class TicketDetailSidebarComponent implements OnChanges {
                             { label: 'Observaciones', value: d.observations, format: 'longtext' },
                         ]
                     },
-                    { title: 'Inspección', icon: 'pi pi-search', fields: inspectionFields },
+                    { title: caseTitle, icon: caseIcon, fields: inspectionFields },
                 ];
 
             default:
                 return [
                     {
-                        title: 'Inspección', icon: 'pi pi-search', fields: [
+                        title: caseTitle, icon: caseIcon, fields: [
                             ...inspectionFields,
                             { label: 'Estado', value: d.status },
                         ]
@@ -283,12 +312,16 @@ export class TicketDetailSidebarComponent implements OnChanges {
         this.loadingDocuments = true;
         this.glpiService.getInspectionTechnical({ id_inspection: inspectionId }).subscribe({
             next: (response: any) => {
-                this.inspectionData = response?.data?.[0];
                 // Ignora respuestas de un registro anterior si el usuario ya abrió otro
                 if (this.documentsRequestId !== inspectionId) return;
+                this.inspectionData = response?.data?.[0];
                 this.documents = response?.data?.[0]?.documents ?? [];
                 this.saleQuoteId = response?.data?.[0]?.sale_quote_id ?? null;
                 this.loadingDocuments = false;
+                // Con el GET de la inspección ya se conoce el tipo y el personal técnico asignado
+                if (this.isSupport) {
+                    this.sections = this.buildSections();
+                }
             },
             error: (error: any) => {
                 if (this.documentsRequestId !== inspectionId) return;

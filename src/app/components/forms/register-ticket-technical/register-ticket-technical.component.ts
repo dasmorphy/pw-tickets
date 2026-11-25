@@ -5,8 +5,11 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DropdownModule } from 'primeng/dropdown';
 import { EditorModule } from 'primeng/editor';
+import { ImageModule } from 'primeng/image';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
+import { InputTextareaModule } from 'primeng/inputtextarea';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { ToastModule } from 'primeng/toast';
 import { catchError, forkJoin, of } from 'rxjs';
 import { GlpiService } from 'src/app/services/glpi.service';
@@ -14,6 +17,7 @@ import { UtilsService } from 'src/app/services/utils.service';
 import { UserService } from 'src/app/services/user.service';
 import { ProjectTechnicalService } from 'src/app/services/project-technical.service';
 import { DocumentUploadComponent } from '../document-upload/document-upload.component';
+import { environment } from 'src/environments/environment.development';
 
 @Component({
     selector: 'app-register-ticket-technical',
@@ -24,8 +28,11 @@ import { DocumentUploadComponent } from '../document-upload/document-upload.comp
         ButtonModule,
         DropdownModule,
         EditorModule,
+        ImageModule,
         InputNumberModule,
         InputTextModule,
+        InputTextareaModule,
+        MultiSelectModule,
         ToastModule,
         FormsModule,
         ReactiveFormsModule,
@@ -61,11 +68,36 @@ export class RegisterTicketTechnicalComponent {
 
     readonly ticket = `#${this.route.snapshot.paramMap.get('inspection_id') ?? 'N/A'}`;
 
+    /**
+     * Registro técnico de campo de un Soporte / Asistencia (record_technical,
+     * ruta /editar-registro-tecnico/:inspection_id/:id_management_technical).
+     * Agrega vehículo, estado y personal técnico; el personal sale de los
+     * técnicos asignados al caso.
+     */
+    isFieldRecord = false;
+    technicianOptions: { id_user: string; label: string }[] = [];
+    readonly recordStatusOptions = ['Completado', 'Incompleto'];
+    /** Mismas reglas que /register-technical: no se edita si el caso está aprobado o salió de Técnica. */
+    fieldRecordLocked = false;
+    /** Imágenes ya guardadas del registro de campo (rutas /uploads/technical/...). */
+    currentImages: string[] = [];
+
+    imageUrl(path: string): string {
+        return environment.apiTicket + (path.startsWith('/') ? path : `/${path}`);
+    }
+
+    get backRoute(): string {
+        return this.isFieldRecord ? '/soportes-asistencias' : '/tickets-tecnicos';
+    }
+
 
     constructor(private fb: FormBuilder, private route: ActivatedRoute, private router: Router) {
         this.ticketForm = this.fb.group({
             inspection_id: [null, Validators.required],
             description: [''],
+            vehicle: [''],
+            record_status: [null],
+            technical_staff: [[]],
         });
     }
 
@@ -73,18 +105,19 @@ export class RegisterTicketTechnicalComponent {
         this.user_session = this.userService.getDataSession();
 
         const inspectionId = this.route.snapshot.paramMap.get('inspection_id');
+        const managementId = this.route.snapshot.paramMap.get('id_management_technical');
         if (inspectionId) {
             const ticketIdRouteParam = parseInt(inspectionId, 10);
             this.ticketForm.patchValue({
                 inspection_id: ticketIdRouteParam,
             })
-            this.getDetailTicket(ticketIdRouteParam);
+            this.getDetailTicket(ticketIdRouteParam, managementId ? parseInt(managementId, 10) : null);
         }
     }
 
     // Busca la inspección de la ruta; si ya tiene registro técnico (technical_id) se carga para editarlo.
     // El catálogo se carga a la par para mostrar el nombre de cada material.
-    getDetailTicket(inspectionId: number): void {
+    getDetailTicket(inspectionId: number, managementId: number | null = null): void {
         this.loadingTicket = true;
         forkJoin({
             materials: this.projectTechnicalService.getMaterials().pipe(
@@ -99,6 +132,12 @@ export class RegisterTicketTechnicalComponent {
             next: ({ materials, inspection }: any) => {
                 this.materialsOptions = materials?.data ?? [];
                 this.ticketDetails = inspection?.data?.[0] || {};
+
+                if (managementId != null) {
+                    this.loadingTicket = false;
+                    this.loadFieldRecord(managementId);
+                    return;
+                }
 
                 const technicalId = this.ticketDetails?.technical_id;
                 if (!technicalId) {
@@ -135,6 +174,55 @@ export class RegisterTicketTechnicalComponent {
                 this.loadingTicket = false;
                 this.utilsService.onError('No se pudo obtener la información del registro técnico');
             }
+        });
+    }
+
+    /** Carga un registro de campo desde record_technical de la inspección. */
+    loadFieldRecord(managementId: number): void {
+        const record = (this.ticketDetails?.record_technical ?? []).find(
+            (x: any) => x.id_management_technical === managementId
+        );
+        if (!record) {
+            this.utilsService.onError('No se encontró el registro técnico');
+            return;
+        }
+
+        this.isFieldRecord = true;
+        this.ticketIdEdit = managementId;
+        this.currentImages = record.images ?? [];
+        const area = this.ticketDetails?.management_area;
+        this.fieldRecordLocked = this.ticketDetails?.approve_support === true
+            || !(area == null || area === 'Técnica');
+
+        const staff: any[] = record.technical_staff ?? [];
+        const options = new Map<string, string>();
+        for (const tech of this.ticketDetails?.assigned_technicians ?? []) {
+            options.set(String(tech.id_user), tech.fullname ?? tech.user ?? 'N/A');
+        }
+        // El personal ya guardado se mantiene aunque ya no esté asignado al caso
+        for (const tech of staff) {
+            if (tech.user_tech_id && !options.has(String(tech.user_tech_id))) {
+                options.set(String(tech.user_tech_id), tech.name ?? tech.user ?? 'N/A');
+            }
+        }
+        this.technicianOptions = [...options].map(([id_user, label]) => ({ id_user, label }));
+
+        this.setTicketEdit({
+            id_inspection: record.inspection_id,
+            description: record.resume ?? '',
+            code_management: record.code_management,
+            materials: (record.materials ?? []).map((x: any) => ({
+                id_material: x.id_material,
+                material_id: x.id_equipment,
+                other: x.other ?? x.material,
+                material_description: x.material_description,
+                quantity: x.quantity,
+            })),
+        });
+        this.ticketForm.patchValue({
+            vehicle: record.vehicle ?? '',
+            record_status: record.status ?? null,
+            technical_staff: staff.map(x => String(x.user_tech_id)).filter(Boolean),
         });
     }
 
@@ -203,8 +291,16 @@ export class RegisterTicketTechnicalComponent {
             return;
         }
 
+        if (this.isFieldRecord && this.fieldRecordLocked) {
+            this.utilsService.onWarn('El caso ya está aprobado o fuera de Técnica; no se puede editar el registro.');
+            return;
+        }
+
+        const { vehicle, record_status, technical_staff, ...formValue } = this.ticketForm.value;
         const ticketData = {
-            ...this.ticketForm.value,
+            ...formValue,
+            // Solo los registros de campo de Soportes / Asistencias
+            ...(this.isFieldRecord ? { vehicle: vehicle || null, record_status, technical_staff } : {}),
             // id_material conserva el material guardado y el pendiente de creación que tenga asociado
             materials: this.selectedMaterials.map(x => x.is_new
                 ? {
@@ -243,8 +339,8 @@ export class RegisterTicketTechnicalComponent {
     updateTicket(data: any) {
         this.glpiService.updateTicketTechnical(data, this.documents).subscribe({
             next: () => {
-                this.utilsService.onSuccess('Ticket actualizado exitosamente.');
-                this.router.navigate(['/tickets-tecnicos'])
+                this.utilsService.onSuccess(this.isFieldRecord ? 'Registro actualizado exitosamente.' : 'Ticket actualizado exitosamente.');
+                this.router.navigate([this.backRoute])
             },
             error: (error: any) => {
                 console.log(error)

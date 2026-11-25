@@ -111,6 +111,15 @@
                                     formControlName="end_date" dateFormat="dd/mm/yy" [showIcon]="true"
                                     [readonlyInput]="true" styleClass="w-full" appendTo="body"></p-calendar>
                             </div>
+
+                            <div class="field">
+                                <label for="assigned_technicians">Personal técnico</label>
+                                <p-multiSelect inputId="assigned_technicians" [options]="users_intern" class="text-xs"
+                                    formControlName="assigned_technicians" optionLabel="fullname" optionValue="id_user"
+                                    [filter]="true" filterBy="fullname" display="chip"
+                                    placeholder="Seleccione uno o más técnicos" styleClass="w-full text-xs"
+                                    appendTo="body"></p-multiSelect>
+                            </div>
                         </ng-container>
 
                         <!-- <div class="field">

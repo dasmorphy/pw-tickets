@@ -21,6 +21,7 @@ import { AuthService } from 'src/app/services/auth.service';
 import { TicketDetailSidebarComponent } from 'src/app/components/modals/ticket-detail-sidebar/ticket-detail-sidebar.component';
 import { DropdownModule } from 'primeng/dropdown';
 import { CalendarModule } from 'primeng/calendar';
+import { SupportRecordsComponent } from 'src/app/components/support-records/support-records.component';
 
 interface TechnicalInspection {
   ticket_id: number;
@@ -75,7 +76,8 @@ interface AreaTicketHistory {
     MultiSelectModule,
     TicketDetailSidebarComponent,
     DropdownModule,
-    CalendarModule
+    CalendarModule,
+    SupportRecordsComponent
   ],
   templateUrl: './inspections-technical.component.html',
   styleUrls: ['./inspections-technical.component.sass']

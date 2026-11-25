@@ -153,7 +153,7 @@
     <div class="table-card">
       <p-table #inspectionsTable [value]="visibleInspections" [paginator]="true" [rows]="5"
         [rowsPerPageOptions]="[5, 10, 25, 50]" [globalFilterFields]="['ticket_glpi', 'title_ticket', 'client_name', 'location_name', 'contact', 'management_area', 'next_area', 'priority']"
-        dataKey="ticket_id" styleClass="inspections-table" rowStyleClass="custom-row-height">
+        dataKey="id_inspection" rowExpandMode="single" styleClass="inspections-table" rowStyleClass="custom-row-height">
         <ng-template pTemplate="caption">
           <div class="table-tools">
             <span class="search-field">
@@ -179,6 +179,9 @@
 
         <ng-template pTemplate="header">
           <tr>
+            @if (isSupportList) {
+              <th><span class="sr-only">Expandir</span></th>
+            }
             <th>Fecha</th>
             <th>Solicitud</th>
             <th>Título</th>
@@ -190,12 +193,22 @@
             <th>Siguiente área</th>
             <th>Estado</th>
             <th>Responsable</th>
+            @if (isSupportList) {
+              <th>N. registros</th>
+            }
             <th class="actions-heading"><span class="sr-only">Acciones</span></th>
           </tr>
         </ng-template>
 
-        <ng-template pTemplate="body" let-inspection>
+        <ng-template pTemplate="body" let-inspection let-expanded="expanded">
           <tr>
+            @if (isSupportList) {
+              <td>
+                <p-button type="button" [pRowToggler]="inspection" [text]="true" [rounded]="true" [plain]="true"
+                  [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                  [attr.aria-label]="expanded ? 'Ocultar registros técnicos' : 'Ver registros técnicos'"></p-button>
+              </td>
+            }
             <td [pTooltip]="inspection.created_at ? 'Hora de registro: ' + (inspection.created_at | date:'HH:mm':'UTC') : ''" tooltipPosition="top">
               {{ inspection.created_at ? (inspection.created_at | date:'dd/MM/yyyy':'UTC') : 'N/A' }}
             </td>
@@ -215,6 +228,9 @@
               }
             </td>
             <td>{{ inspection.responsible_name ?? 'N/A' }}</td>
+            @if (isSupportList) {
+              <td>{{ inspection.record_technical?.length ?? 0 }}</td>
+            }
             <td class="row-actions">
               <p-splitButton id="option-table" appendTo="body" (click)="optionsTicket(inspection)" [model]="items">
                 <ng-template pTemplate="dropdownicon">
@@ -225,9 +241,20 @@
           </tr>
         </ng-template>
 
+        <!-- Soporte / Asistencia: personal técnico y registros técnicos (como Proyectos técnicos) -->
+        <ng-template pTemplate="rowexpansion" let-inspection>
+          <tr>
+            <td colspan="14">
+              <app-support-records [technicians]="inspection.assigned_technicians"
+                [records]="inspection.record_technical" [inspection]="inspection"
+                (recordDeleted)="fetchInspections()"></app-support-records>
+            </td>
+          </tr>
+        </ng-template>
+
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="10" class="empty-state"><i class="pi pi-inbox"></i><strong>No hay inspecciones disponibles</strong><span>Intenta actualizar la información.</span></td>
+            <td colspan="14" class="empty-state"><i class="pi pi-inbox"></i><strong>No hay inspecciones disponibles</strong><span>Intenta actualizar la información.</span></td>
           </tr>
         </ng-template>
       </p-table>

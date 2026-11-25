@@ -1,0 +1,80 @@
+.support-records
+  display: flex
+  flex-direction: column
+  gap: .75rem
+  width: 100%
+  padding: .75rem
+
+.technicians
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  gap: .4rem
+  font-size: .8rem
+
+.technicians-label
+  font-weight: 700
+  color: #0b326b
+
+.technician-chip
+  display: inline-flex
+  align-items: center
+  gap: .35rem
+  padding: .2rem .6rem
+  border-radius: 1rem
+  background: #e6ecf4
+  color: #334766
+
+  i
+    font-size: .7rem
+
+.technicians-empty
+  color: #6f7d95
+
+.record-actions
+  white-space: nowrap
+
+// Los diálogos se montan en el body (appendTo): estilos de Proyectos técnicos
+// acotados a su styleClass
+::ng-deep .support-record-dialog
+  .p-dialog-header, .p-dialog-content, .p-dialog-footer
+    background-color: #f8f6f6
+
+  .card-info
+    padding: 1rem
+    border-radius: .5rem
+    background-color: #ffffff
+
+  .cab-label
+    color: #728196
+    font-size: 14px
+
+  .det-label
+    color: #1b1b1b
+    font-weight: 500
+
+  .det-avatar
+    border-radius: 50%
+    width: 3rem
+    min-width: 3rem
+    height: 3rem
+    background-color: #dee2e6
+    display: flex
+    justify-content: center
+    align-items: center
+
+  .i-log
+    display: flex
+    justify-content: center
+    align-items: center
+    height: 4rem
+    width: 4rem
+    padding: 1rem
+    border: 1px solid #f3f3f3
+    border-radius: .5rem
+
+  i
+    font-size: 1.3rem
+
+::ng-deep .support-record-delete .p-dialog-header
+  padding-bottom: 0

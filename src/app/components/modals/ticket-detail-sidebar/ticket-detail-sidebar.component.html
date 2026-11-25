@@ -39,7 +39,7 @@
                 <h3><i [class]="section.icon"></i>{{ section.title }}</h3>
                 <dl>
                     @for (field of section.fields; track field.label) {
-                        <div [class.full]="field.format === 'longtext'">
+                        <div [class.full]="field.format === 'longtext' || field.format === 'people'">
                             <dt>{{ field.label }}</dt>
                             <dd [class.muted]="isEmpty(field.value)">
                                 @if (isEmpty(field.value)) {
@@ -54,6 +54,13 @@
                                             <span class="bool" [class.yes]="field.value">
                                                 <i class="pi" [ngClass]="field.value ? 'pi-check-circle' : 'pi-minus-circle'"></i>
                                                 {{ field.value ? 'Sí' : 'No' }}
+                                            </span>
+                                        }
+                                        @case ('people') {
+                                            <span class="people">
+                                                @for (name of field.value; track $index) {
+                                                    <span class="person"><i class="pi pi-user"></i>{{ name }}</span>
+                                                }
                                             </span>
                                         }
                                         @default { {{ field.value }} }
