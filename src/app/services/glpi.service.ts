@@ -3,7 +3,7 @@ import { inject, Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 import { v4 as uuidv4 } from 'uuid';
 import { environment } from "src/environments/environment.development";
-import { NewClient } from "../models/client";
+import { NewClient, NewLocation } from "../models/client";
 import { NewProvider } from "../models/logistic";
 
 @Injectable({
@@ -76,6 +76,18 @@ export class GlpiService {
     // Envía client_company_id (empresa existente) o client_company (empresa nueva), no ambos
     saveClient(data: NewClient) {
         return this.http.post(`${environment.apiTicket}/rest/technical-control-api/v1.0/clients`, { data });
+    }
+
+    saveLocation(data: NewLocation) {
+        return this.http.post(`${environment.apiTicket}/rest/technical-control-api/v1.0/location`, { data });
+    }
+
+    updateLocation(id_location: number, data: NewLocation) {
+        return this.http.put(`${environment.apiTicket}/rest/technical-control-api/v1.0/location/${id_location}`, { data });
+    }
+
+    deleteLocation(id_location: number) {
+        return this.http.delete(`${environment.apiTicket}/rest/technical-control-api/v1.0/location/${id_location}`);
     }
 
     getLocationsClient(id_client: number) {

@@ -27,6 +27,162 @@
       height: 2.4rem
       font-size: .76rem
 
+// ---------- Ubicaciones ----------
+.expand-heading
+  width: 2.75rem
+
+.location-count
+  display: inline-flex
+  align-items: center
+  gap: .3rem
+  padding: .2rem .55rem
+  border-radius: 1rem
+  background: #e9f3ff
+  color: #0b64ca
+  font-size: .7rem
+  font-weight: 700
+
+  i
+    font-size: .68rem
+
+  &.empty
+    background: #f1f4f8
+    color: #8c98aa
+
+.row-actions > button.danger
+  color: #d6362f
+
+  &:hover
+    background: #fdecec
+
+.expansion-row > td
+  padding: 0 !important
+  background: #f6f8fb
+
+.locations-panel
+  margin: .6rem 1rem .9rem .9rem
+  padding: .85rem 1rem
+  border: 1px solid #e1e7ef
+  border-radius: .6rem
+  background: #fff
+
+.locations-heading
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: .75rem
+  margin-bottom: .7rem
+
+  h3
+    display: flex
+    align-items: center
+    gap: .4rem
+    margin: 0
+    color: #14233f
+    font-size: .8rem
+
+    i
+      color: #0b64ca
+
+.locations-table
+  width: 100%
+  border-collapse: collapse
+  font-size: .74rem
+
+  th
+    padding: .5rem .6rem
+    border-bottom: 1px solid #e1e7ef
+    color: #65748d
+    font-size: .66rem
+    font-weight: 700
+    text-align: left
+    text-transform: uppercase
+
+  td
+    padding: .5rem .6rem
+    border-bottom: 1px solid #eef2f7
+    color: #34445f
+
+  tbody tr:last-child td
+    border-bottom: 0
+
+  .row-actions
+    white-space: nowrap
+
+.map-link
+  color: #0b64ca
+  font-variant-numeric: tabular-nums
+  text-decoration: none
+  white-space: nowrap
+
+  i
+    margin-left: .2rem
+    font-size: .62rem
+
+  &:hover
+    text-decoration: underline
+
+.locations-empty
+  display: flex
+  align-items: center
+  gap: .5rem
+  padding: .6rem 0
+  color: #8c98aa
+  font-size: .74rem
+
+.location-field
+  margin-top: .85rem
+
+.coords-heading
+  display: flex
+  align-items: center
+  justify-content: space-between
+  margin-bottom: .8rem
+
+  h3
+    margin: 0 !important
+
+.delete-heading
+  display: flex
+  width: 100%
+  flex-direction: column
+  align-items: center
+  gap: .6rem
+
+  i
+    color: #eb6506
+    font-size: 2.4rem
+
+  h2
+    margin: 0
+    color: #10213e
+    font-size: 1.05rem
+
+.delete-text
+  margin: 0
+  color: #6f7d95
+  font-size: .8rem
+  text-align: center
+
+:host ::ng-deep
+  .locate-button
+    height: 1.9rem
+    padding: 0 .5rem
+    font-size: .7rem
+
+  .dialog-actions .p-button.danger-button
+    border-color: #d6362f
+    background: #d6362f
+
+  .locations-heading .p-button
+    height: 2rem
+    font-size: .72rem
+
+@media screen and (max-width: 700px)
+  .locations-panel
+    margin: .5rem
+    overflow-x: auto
+
 @media screen and (max-width: 1180px)
   .filters
     grid-template-columns: 1fr 1fr
