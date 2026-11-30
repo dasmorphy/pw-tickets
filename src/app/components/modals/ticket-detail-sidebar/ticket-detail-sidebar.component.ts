@@ -79,6 +79,7 @@ export class TicketDetailSidebarComponent implements OnChanges {
     saleQuoteId: number | null = null;
     loadingSaleQuote = false;
     loadingSaleQuoteExcel = false;
+    loadingSaleQuoteWord = false;
     // id_document en descarga/visualización, para deshabilitar sus botones
     busyDocumentId: number | null = null;
     private documentsRequestId: number | null = null;
@@ -427,6 +428,26 @@ export class TicketDetailSidebarComponent implements OnChanges {
                 this.loadingSaleQuoteExcel = false;
                 console.error('Error al descargar el Excel de la proforma:', error);
                 this.utilsService.onError('No se pudo descargar el Excel de la proforma.');
+            }
+        });
+    }
+
+    downloadSaleQuoteWord(id_quote: number): void {
+        this.loadingSaleQuoteWord = true;
+        this.glpiService.downloadSaleQuoteWord(id_quote).subscribe({
+            next: (response: HttpResponse<Blob>) => {
+                this.loadingSaleQuoteWord = false;
+                const url = window.URL.createObjectURL(response.body!);
+                const link = window.document.createElement('a');
+                link.href = url;
+                link.download = this.utilsService.fileNameFromHeaders(response.headers, `cotizacion-${id_quote}.docx`);
+                link.click();
+                setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+            },
+            error: (error: any) => {
+                this.loadingSaleQuoteWord = false;
+                console.error('Error al descargar el Word de la proforma:', error);
+                this.utilsService.onError('No se pudo descargar el Word de la proforma.');
             }
         });
     }

@@ -156,6 +156,10 @@
                                 [disabled]="loadingSaleQuoteExcel" (click)="downloadSaleQuoteExcel(data?.sale_quotation?.id_quote)">
                                 <i class="pi" [ngClass]="loadingSaleQuoteExcel ? 'pi-spin pi-spinner' : 'pi-file-excel'"></i>
                             </button>
+                            <button type="button" class="icon-button" title="Descargar Word" aria-label="Descargar proforma en Word"
+                                [disabled]="loadingSaleQuoteWord" (click)="downloadSaleQuoteWord(data?.sale_quotation?.id_quote)">
+                                <i class="pi" [ngClass]="loadingSaleQuoteWord ? 'pi-spin pi-spinner' : 'pi-file-word'"></i>
+                            </button>
                         </div>
                     </li>
                 </ul>
@@ -239,6 +243,10 @@
                                     <button type="button" class="icon-button" title="Descargar Excel" aria-label="Descargar proforma en Excel"
                                         [disabled]="loadingSaleQuoteExcel" (click)="downloadSaleQuoteExcel(saleQuoteId)">
                                         <i class="pi" [ngClass]="loadingSaleQuoteExcel ? 'pi-spin pi-spinner' : 'pi-file-excel'"></i>
+                                    </button>
+                                    <button type="button" class="icon-button" title="Descargar Word" aria-label="Descargar proforma en Word"
+                                        [disabled]="loadingSaleQuoteWord" (click)="downloadSaleQuoteWord(saleQuoteId)">
+                                        <i class="pi" [ngClass]="loadingSaleQuoteWord ? 'pi-spin pi-spinner' : 'pi-file-word'"></i>
                                     </button>
                                 </div>
                             </li>

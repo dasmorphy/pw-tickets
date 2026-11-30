@@ -58,6 +58,14 @@ export class GlpiService {
         });
     }
 
+    // Misma proforma que el PDF, en Word (.docx)
+    downloadSaleQuoteWord(idQuote: number): Observable<HttpResponse<Blob>> {
+        return this.http.get(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/sale-quotation/${idQuote}/word`, {
+            responseType: 'blob',
+            observe: 'response'
+        });
+    }
+
     downloadSaleQuoteExcel(idQuote: number): Observable<HttpResponse<Blob>> {
         return this.http.get(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/sale-quotation/${idQuote}/excel`, {
             responseType: 'blob',
@@ -240,7 +248,7 @@ export class GlpiService {
 
     // Respuesta completa: el nombre del archivo viene en Content-Disposition
     downloadTicketsCommercialExcel(filters?: any): Observable<HttpResponse<Blob>> {
-        return this.http.get(`http://localhost:2127/rest/proxy-glpi-api/v1.0/register-commercial/excel`, {
+        return this.http.get(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/register-commercial/excel`, {
             params: this.commercialParams(filters),
             responseType: 'blob',
             observe: 'response'
