@@ -54,7 +54,60 @@
             <h2>Solicitudes completadas</h2>
             <p>Registros obtenidos desde el servicio comercial.</p>
           </div>
-          <p-button label="Actualizar" icon="pi pi-refresh" [loading]="completedLoading" [outlined]="true" styleClass="clear-button" (onClick)="fetchCompletedTickets()"></p-button>
+          <div class="heading-actions">
+            <p-button label="Actualizar" icon="pi pi-refresh" [loading]="completedLoading" [outlined]="true" styleClass="clear-button" (onClick)="fetchCompletedTickets()"></p-button>
+            <p-button label="Exportar Excel" icon="pi pi-file-excel" [loading]="exportingExcel" styleClass="excel-button"
+              pTooltip="Descarga los registros con los filtros aplicados" tooltipPosition="top" (onClick)="exportCompletedExcel()"></p-button>
+          </div>
+        </div>
+
+        <div class="filters completed-filters" aria-label="Filtros de solicitudes registradas">
+          <div class="filter-field date-filter">
+            <label for="completed-date-filter">Fecha</label>
+            <p-calendar [(ngModel)]="completedDateRange" selectionMode="range" dateFormat="dd/mm/yy" [showIcon]="true"
+              [readonlyInput]="true" placeholder="Seleccionar rango" styleClass="request-calendar" inputId="completed-date-filter" appendTo="body">
+            </p-calendar>
+          </div>
+
+          <div class="filter-field">
+            <label for="completed-client-filter">Cliente</label>
+            <p-multiSelect inputId="completed-client-filter" [options]="clients" optionLabel="name" optionValue="id_client"
+              [(ngModel)]="completedClients" placeholder="Todos" [showClear]="true" display="chip"
+              [maxSelectedLabels]="2" selectedItemsLabel="{0} clientes" [filter]="true" filterBy="name"
+              filterPlaceholder="Buscar cliente" styleClass="request-dropdown request-multiselect" appendTo="body">
+            </p-multiSelect>
+          </div>
+
+          <div class="filter-field">
+            <label for="completed-status-filter">Estado</label>
+            <p-dropdown inputId="completed-status-filter" [options]="commercialStatuses" optionLabel="name" optionValue="id_status"
+              [(ngModel)]="completedStatusId" placeholder="Todos" [showClear]="true" styleClass="request-dropdown" appendTo="body"></p-dropdown>
+          </div>
+
+          <div class="filter-field">
+            <label for="completed-origin-filter">Origen</label>
+            <p-dropdown inputId="completed-origin-filter" [options]="commercialOrigins" optionLabel="name" optionValue="id_origin"
+              [(ngModel)]="completedOriginId" placeholder="Todos" [showClear]="true" styleClass="request-dropdown" appendTo="body"></p-dropdown>
+          </div>
+
+          <div class="filter-field">
+            <label for="completed-solution-filter">Tipo de solución</label>
+            <p-dropdown inputId="completed-solution-filter" [options]="typeSolutions" optionLabel="name" optionValue="id_solution"
+              [(ngModel)]="completedTypeSolutionId" placeholder="Todos" [showClear]="true" styleClass="request-dropdown" appendTo="body"></p-dropdown>
+          </div>
+
+          <div class="filter-field" *ngIf="!isSalesAdvisor">
+            <label for="completed-advisor-filter">Asesor</label>
+            <p-dropdown inputId="completed-advisor-filter" [options]="users_intern" optionLabel="fullname" optionValue="user"
+              [(ngModel)]="completedSalesUser" [filter]="true" filterBy="fullname,user" [loading]="loadingUsers"
+              placeholder="Todos" [showClear]="true" styleClass="request-dropdown" appendTo="body"></p-dropdown>
+          </div>
+
+          <div class="filter-actions">
+            <p-button label="Limpiar filtros" icon="pi pi-refresh" [outlined]="true" styleClass="clear-button"
+              [disabled]="!hasCompletedFilters" (onClick)="clearCompletedFilters()"></p-button>
+            <p-button label="Filtrar" icon="pi pi-filter" styleClass="filter-button" (onClick)="fetchCompletedTickets()"></p-button>
+          </div>
         </div>
 
         <ng-container *ngTemplateOutlet="ticketsTable; context: { $implicit: completedTickets, tableRef: 'completedTable'}"></ng-container>

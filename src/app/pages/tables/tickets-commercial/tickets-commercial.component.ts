@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpResponse } from '@angular/common/http';
 import { Component, ViewChild, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -101,6 +102,19 @@ export class TicketsCommercialComponent {
   completedTickets: CommercialTicket[] = [];
   completedLoading = false;
   private completedLoaded = false;
+
+  // Filtros de "Registrados": se aplican a la tabla y al Excel (GET /register-commercial[/excel])
+  completedDateRange: Date[] | null = null;
+  completedClients: number[] = [];
+  completedStatusId: number | null = null;
+  completedOriginId: number | null = null;
+  completedTypeSolutionId: number | null = null;
+  completedSalesUser: string | null = null;
+  commercialStatuses: any[] = [];
+  commercialOrigins: any[] = [];
+  typeSolutions: any[] = [];
+  private catalogsLoaded = false;
+  exportingExcel = false;
   area_user: string;
 
   pendingFilters = { first: 0, rows: 5 };
@@ -198,6 +212,94 @@ export class TicketsCommercialComponent {
     if (event.index === 1 && !this.completedLoaded) {
       this.fetchCompletedTickets();
     }
+
+    if (event.index === 1) {
+      this.fetchCompletedCatalogs();
+    }
+  }
+
+  /** El asesor de ventas solo ve sus registros; los demás pueden filtrar por asesor. */
+  get isSalesAdvisor(): boolean {
+    return this.user_json?.role === 'asesor_ventas';
+  }
+
+  private fetchCompletedCatalogs(): void {
+    if (this.catalogsLoaded) {
+      return;
+    }
+    this.catalogsLoaded = true;
+
+    this.glpiService.getCommercialStatus().subscribe({
+      next: (data: any) => this.commercialStatuses = data?.data ?? [],
+      error: () => this.utilsService.onError('Error al obtener los estados comerciales.')
+    });
+    this.glpiService.getCommercialOrigin().subscribe({
+      next: (data: any) => this.commercialOrigins = data?.data ?? [],
+      error: () => this.utilsService.onError('Error al obtener los orígenes comerciales.')
+    });
+    this.glpiService.getCommercialTypeSolution().subscribe({
+      next: (data: any) => this.typeSolutions = data?.data ?? [],
+      error: () => this.utilsService.onError('Error al obtener los tipos de solución.')
+    });
+    if (!this.isSalesAdvisor && !this.users_intern.length) {
+      this.fetchUsers();
+    }
+  }
+
+  private completedFilters(): any {
+    const filters: any = {
+      status_id: this.completedStatusId,
+      origin_id: this.completedOriginId,
+      type_solution_id: this.completedTypeSolutionId,
+      sales_user: this.isSalesAdvisor ? this.user_json?.user : this.completedSalesUser,
+    };
+
+    if (this.completedClients.length) {
+      filters.client_id = this.completedClients;
+    }
+
+    if (this.completedDateRange?.[0]) {
+      // end_date incluye todo el último día del rango
+      filters.start_date = `${this.formatIsoDate(this.completedDateRange[0])}T00:00:00`;
+      filters.end_date = `${this.formatIsoDate(this.completedDateRange[1] ?? this.completedDateRange[0])}T23:59:59`;
+    }
+
+    return filters;
+  }
+
+  get hasCompletedFilters(): boolean {
+    return !!(this.completedDateRange?.[0] || this.completedClients.length || this.completedStatusId
+      || this.completedOriginId || this.completedTypeSolutionId || this.completedSalesUser);
+  }
+
+  clearCompletedFilters(): void {
+    this.completedDateRange = null;
+    this.completedClients = [];
+    this.completedStatusId = null;
+    this.completedOriginId = null;
+    this.completedTypeSolutionId = null;
+    this.completedSalesUser = null;
+    this.fetchCompletedTickets();
+  }
+
+  exportCompletedExcel(): void {
+    this.exportingExcel = true;
+    this.glpiService.downloadTicketsCommercialExcel(this.completedFilters()).subscribe({
+      next: (response: HttpResponse<Blob>) => {
+        this.exportingExcel = false;
+        const url = window.URL.createObjectURL(response.body!);
+        const link = window.document.createElement('a');
+        link.href = url;
+        link.download = this.utilsService.fileNameFromHeaders(response.headers, 'registros-comercial.xlsx');
+        link.click();
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+      },
+      error: (error: any) => {
+        this.exportingExcel = false;
+        console.error('Error al exportar los registros comerciales:', error);
+        this.utilsService.onError('No se pudo generar el Excel de los registros comerciales.');
+      }
+    });
   }
 
   assignCommercialUser() {
@@ -288,13 +390,8 @@ export class TicketsCommercialComponent {
 
   fetchCompletedTickets(): void {
     this.completedLoading = true;
-    let filters: any = {};
 
-    if (this.user_json?.role == 'asesor_ventas') {
-      filters.sales_user = this.user_json?.user
-    }
-
-    this.glpiService.getTicketsCommercial(filters).subscribe({
+    this.glpiService.getTicketsCommercial(this.completedFilters()).subscribe({
       next: (response: any) => {
         this.completedTickets = response?.data;
         this.completedLoaded = true;

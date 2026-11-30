@@ -201,7 +201,8 @@ export class GlpiService {
         });
     }
 
-    getTicketsCommercial(filters?: any) {
+    /** Filtros de GET /register-commercial; los comparte con su exportación a Excel. */
+    private commercialParams(filters?: any): HttpParams {
         let params = new HttpParams();
 
         if (filters?.page !== undefined && filters?.page !== null) {
@@ -212,24 +213,37 @@ export class GlpiService {
             params = params.set('page_size', filters.page_size);
         }
 
-        if (filters?.is_registred) {
-            params = params.set('is_registred', filters.is_registred);
+        const simple = [
+            'is_registred', 'pending_financial', 'ticket_commercial_id', 'sales_user',
+            'start_date', 'end_date', 'status_id', 'origin_id', 'type_solution_id', 'priority',
+        ];
+        simple.forEach(name => {
+            const value = filters?.[name];
+            if (value !== undefined && value !== null && value !== '') {
+                params = params.set(name, value);
+            }
+        });
+
+        // client_id admite varios ids, se envían separados por coma (ej: client_id=1,2,3)
+        if (filters?.client_id?.length) {
+            params = params.set('client_id', filters.client_id.join(','));
         }
 
-        if (filters?.pending_financial) {
-            params = params.set('pending_financial', filters.pending_financial);
-        }
+        return params;
+    }
 
-        if (filters?.ticket_commercial_id) {
-            params = params.set('ticket_commercial_id', filters.ticket_commercial_id);
-        }
-
-        if (filters?.sales_user) {
-            params = params.set('sales_user', filters.sales_user);
-        }
-
+    getTicketsCommercial(filters?: any) {
         return this.http.get(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/register-commercial`, {
-            params
+            params: this.commercialParams(filters)
+        });
+    }
+
+    // Respuesta completa: el nombre del archivo viene en Content-Disposition
+    downloadTicketsCommercialExcel(filters?: any): Observable<HttpResponse<Blob>> {
+        return this.http.get(`http://localhost:2127/rest/proxy-glpi-api/v1.0/register-commercial/excel`, {
+            params: this.commercialParams(filters),
+            responseType: 'blob',
+            observe: 'response'
         });
     }
 

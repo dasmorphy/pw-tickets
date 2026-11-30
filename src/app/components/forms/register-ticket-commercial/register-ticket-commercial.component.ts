@@ -438,7 +438,9 @@ export class RegisterTicketCommercialComponent {
     fetchStatus() {
         this.glpiService.getCommercialStatus().subscribe({
             next: (data: any) => {
-                this.status = data?.data;
+                // "Devuelto a Técnica" (9) solo se pone con la opción Devolver a Técnica;
+                // el backend rechaza POST/PUT /register-commercial con status_id 9
+                this.status = (data?.data ?? []).filter((status: any) => status.id_status !== 9);
             },
             error: (error: any) => {
                 console.log(error);
