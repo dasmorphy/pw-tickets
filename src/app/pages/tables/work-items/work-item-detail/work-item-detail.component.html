@@ -1,0 +1,288 @@
+<p-sidebar [visible]="visible" (visibleChange)="visibleChange.emit($event)" position="right"
+  styleClass="material-sidebar work-sidebar" [showCloseIcon]="false" [blockScroll]="true">
+  <ng-template pTemplate="header">
+    <div class="detail-header">
+      <span class="type-icon"><i [class]="ui.roleIcon(item()?.assigned_role ?? null)"></i></span>
+      <div class="header-text">
+        <span class="eyebrow">{{ item()?.code ?? 'Cargando…' }} · {{ item()?.area_name ?? '' }}</span>
+        <h2>{{ item()?.title ?? 'Detalle del trabajo' }}</h2>
+      </div>
+      @if (item()?.can_manage && item()?.status !== 'Cerrado') {
+        <button type="button" class="close-button" aria-label="Editar trabajo" pTooltip="Editar"
+          tooltipPosition="bottom" (click)="edit.emit(item()!)">
+          <i class="pi pi-pencil"></i>
+        </button>
+      }
+      <button type="button" class="close-button" aria-label="Cerrar detalle" (click)="close()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  </ng-template>
+
+  @if (item(); as item) {
+    <div class="badges">
+      <span class="chip" [ngClass]="ui.statusTone(item.status)"><i></i>{{ item.status }}</span>
+      <span class="chip" [ngClass]="ui.priorityTone(item.priority)"><i class="pi pi-flag"></i>{{ item.priority }}</span>
+      @if (item.waiting_area_name) {
+        <span class="chip" [ngClass]="ui.roleTone(item.waiting_role)"><i class="pi pi-hourglass"></i>Esperando a {{ item.waiting_area_name }}</span>
+      }
+      @if (item.is_overdue) {
+        <span class="chip alert"><i class="pi pi-exclamation-triangle"></i>Retrasado</span>
+      }
+      @if (item.next_step_state; as due) {
+        <span class="chip" [ngClass]="'due-' + due"><i class="pi pi-calendar-clock"></i>{{ ui.dueLabel(item) }}</span>
+      }
+      @if (item.is_stale) {
+        <span class="chip stale"><i class="pi pi-history"></i>{{ item.days_since_update }} días sin actualizar</span>
+      }
+      @if (isLoading()) {
+        <i class="pi pi-spin pi-spinner loading-icon" aria-label="Actualizando"></i>
+      }
+    </div>
+
+    @if (item.can_follow_up && item.status !== 'Cerrado') {
+      <div class="move-row">
+        <label for="wi-move">Mover a</label>
+        <p-dropdown inputId="wi-move" [options]="statusGroups" [group]="true" [(ngModel)]="moveTarget"
+          optionLabel="label" optionValue="value" optionGroupLabel="label" optionGroupChildren="items"
+          (onChange)="onMove(item, $event.value)" placeholder="Seleccione un estado" styleClass="request-dropdown"
+          appendTo="body">
+          <ng-template let-group pTemplate="group">
+            <span class="group-label">{{ group.label }}</span>
+          </ng-template>
+        </p-dropdown>
+      </div>
+    }
+
+    <!-- Seguimiento: reemplaza las columnas "Situación actual" y "Próximo paso" del Excel -->
+    <section class="detail-section follow-up">
+      <div class="section-heading">
+        <h3><i class="pi pi-compass"></i>Seguimiento</h3>
+        @if (item.can_follow_up && item.status !== 'Cerrado' && !followUpOpen) {
+          <button type="button" class="link-button" (click)="openFollowUp(item)">
+            <i class="pi pi-pencil"></i>Actualizar
+          </button>
+        }
+      </div>
+
+      @if (followUpOpen) {
+        <div class="inline-form">
+          <label for="fu-situation">Situación actual <span class="required">*</span></label>
+          <textarea pInputTextarea id="fu-situation" rows="3" [(ngModel)]="followUp.situation" class="w-full"></textarea>
+          <div class="inline-grid">
+            <div>
+              <label for="fu-next">Próximo paso</label>
+              <input pInputText id="fu-next" [(ngModel)]="followUp.nextStep" class="w-full" />
+            </div>
+            <div>
+              <label for="fu-date">Fecha</label>
+              <input pInputText type="date" id="fu-date" [(ngModel)]="followUp.nextStepDate" class="w-full" />
+            </div>
+          </div>
+          <div class="inline-actions">
+            <p-button label="Cancelar" [text]="true" size="small" [disabled]="isSaving" (onClick)="followUpOpen = false"></p-button>
+            <p-button label="Guardar" icon="pi pi-check" size="small" styleClass="filter-button" [loading]="isSaving"
+              (onClick)="saveFollowUp(item)"></p-button>
+          </div>
+        </div>
+      } @else {
+        <div class="situation">
+          <span class="label">Situación actual</span>
+          <p>{{ item.current_situation || 'Sin registrar' }}</p>
+        </div>
+        <div class="next-step" [ngClass]="item.next_step_state ? 'due-' + item.next_step_state : ''">
+          <i class="pi pi-arrow-circle-right"></i>
+          <div>
+            <span class="label">Próximo paso
+              @if (item.next_step_date) { · {{ item.next_step_date | date: 'dd/MM/yyyy' }} }
+            </span>
+            <p>{{ item.next_step || 'Sin definir' }}</p>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- Cierre: reemplaza "Finalizado – pendiente Visión / informe / facturar" -->
+    @if (item.status === 'Finalizado' || item.status === 'Cerrado') {
+      <section class="detail-section">
+        <div class="section-heading">
+          <h3><i class="pi pi-check-square"></i>Cierre</h3>
+          <span class="progress-label">{{ service.closureProgress(item) }}/3</span>
+        </div>
+        <div class="closure-bar"><span [style.width.%]="service.closureProgress(item) / 3 * 100"></span></div>
+        <ul class="checklist">
+          @for (check of closureChecks; track check.key) {
+            <li [class.done]="item[check.key]">
+              <p-checkbox [binary]="true" [ngModel]="item[check.key]" [inputId]="'chk-' + check.key"
+                [disabled]="!item.can_follow_up || item.status === 'Cerrado' || isSaving"
+                (onChange)="toggleCheck(item, check.key)"></p-checkbox>
+              <label [for]="'chk-' + check.key"><i [class]="check.icon"></i>{{ check.label }}</label>
+            </li>
+          }
+        </ul>
+        @if (item.status === 'Finalizado' && item.can_manage) {
+          <p-button label="Cerrar trabajo" icon="pi pi-lock" styleClass="filter-button w-full"
+            [disabled]="service.closureProgress(item) < 3" (onClick)="move.emit({ item: item, status: 'Cerrado' })">
+          </p-button>
+          @if (service.closureProgress(item) < 3) {
+            <small class="field-hint">Completa los 3 puntos para cerrar.</small>
+          }
+        }
+      </section>
+    }
+
+    <section class="detail-section">
+      <h3><i class="pi pi-info-circle"></i>Información</h3>
+      <dl>
+        <div><dt>Cliente</dt><dd>{{ item.client_name ?? '—' }}</dd></div>
+        <div><dt>Sitio / propiedad</dt><dd>{{ item.location_name ?? 'Sin sitio' }}</dd></div>
+        <div>
+          <dt>Área</dt>
+          <dd><span class="chip small" [ngClass]="ui.roleTone(item.assigned_role)">{{ item.area_name }}</span></dd>
+        </div>
+        <div>
+          <dt>Responsable</dt>
+          <dd class="person">
+            <span class="avatar" [class.empty]="!item.assignee_id">{{ ui.initials(item.assignee_name) }}</span>
+            {{ item.assignee_name ?? 'Jefe del área' }}
+          </dd>
+        </div>
+        <div><dt>Fecha programada</dt><dd>{{ (item.scheduled_date | date: 'dd/MM/yyyy') ?? '—' }}</dd></div>
+        <div>
+          <dt>Compromiso</dt>
+          <dd [class.text-alert]="item.is_overdue">{{ (item.commitment_date | date: 'dd/MM/yyyy') ?? '—' }}</dd>
+        </div>
+        <div><dt>Creado por</dt><dd>{{ item.created_by ?? '—' }} · {{ item.created_at | date: 'dd/MM/yyyy' }}</dd></div>
+        <div><dt>Última actualización</dt><dd>{{ item.updated_at | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+        @if (item.description) {
+          <div class="span-2"><dt>Descripción</dt><dd>{{ item.description }}</dd></div>
+        }
+      </dl>
+    </section>
+
+    <!-- Vínculo con el flujo actual: solo referencia, el estado del caso no mueve el trabajo -->
+    <section class="detail-section">
+      <div class="section-heading">
+        <h3><i class="pi pi-link"></i>Casos vinculados</h3>
+        @if (item.can_follow_up && item.status !== 'Cerrado') {
+          <button type="button" class="link-button" (click)="openLinkDialog(item)">
+            <i class="pi pi-paperclip"></i>Vincular existente
+          </button>
+        }
+      </div>
+      @if (item.linked_records.length) {
+        <ul class="records">
+          @for (record of item.linked_records; track record.id_inspection) {
+            <li>
+              <span class="record-icon"><i [class]="recordIcons[record.type ?? 'Inspección']"></i></span>
+              <div class="record-text">
+                <strong>{{ record.type ?? 'Inspección' }} · {{ record.code ?? '#' + record.id_inspection }}</strong>
+                <span>{{ record.title_ticket }}</span>
+                <small>{{ record.management_area ?? '—' }} · {{ record.status ?? 'Sin estado' }}</small>
+              </div>
+              <button type="button" class="close-button" pTooltip="Abrir caso" tooltipPosition="left"
+                aria-label="Abrir caso" (click)="openRecord(record)">
+                <i class="pi pi-external-link"></i>
+              </button>
+              @if (item.can_manage && item.status !== 'Cerrado') {
+                <button type="button" class="close-button danger" pTooltip="Desvincular" tooltipPosition="left"
+                  aria-label="Desvincular caso" [disabled]="isSaving" (click)="unlinkRecord(item, record.id_inspection)">
+                  <i class="pi pi-times"></i>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">Aún no hay inspecciones, soportes ni asistencias vinculadas.</p>
+      }
+
+      @if (item.can_follow_up && item.status !== 'Cerrado') {
+        <div class="record-actions">
+          @for (type of recordTypes; track type) {
+            <button type="button" (click)="createRecord(item, type)">
+              <i [class]="recordIcons[type]"></i>{{ type }}
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Bitácora -->
+    <section class="detail-section">
+      <h3><i class="pi pi-history"></i>Bitácora</h3>
+      @if (item.can_follow_up) {
+        <div class="comment-box">
+          <textarea pInputTextarea rows="2" [(ngModel)]="comment" placeholder="Escribe un comentario…"
+            class="w-full" aria-label="Comentario"></textarea>
+          <p-button icon="pi pi-send" [rounded]="true" styleClass="filter-button" [disabled]="!comment.trim() || isSaving"
+            ariaLabel="Enviar comentario" (onClick)="addComment(item)"></p-button>
+        </div>
+      }
+      <ol class="timeline">
+        @for (event of item.events; track event.id_event) {
+          <li [ngClass]="'event-' + event.event_type">
+            <span class="event-icon"><i [class]="eventIcons[event.event_type]"></i></span>
+            <div class="event-body">
+              <div class="event-head">
+                <strong>{{ event.created_by ?? 'Usuario' }}</strong>
+                <span>{{ eventLabel(event) }}</span>
+              </div>
+              @if (event.from_value || event.to_value) {
+                <div class="event-change">
+                  <span>{{ event.from_value ?? '—' }}</span><i class="pi pi-arrow-right"></i><span>{{ event.to_value ?? '—' }}</span>
+                </div>
+              }
+              @if (event.note) {
+                <p class="event-note">{{ event.note }}</p>
+              }
+              <time>{{ event.created_at | date: 'dd/MM/yyyy HH:mm' }}</time>
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <!-- Vincular un caso existente del mismo cliente -->
+    <p-dialog [(visible)]="showLinkDialog" [modal]="true" [draggable]="false" [resizable]="false"
+      [style]="{ width: 'min(32rem, calc(100vw - 2rem))' }" appendTo="body">
+      <ng-template pTemplate="header">
+        <div class="dialog-title">
+          <span class="type-icon"><i class="pi pi-paperclip"></i></span>
+          <div>
+            <h2>Vincular caso existente</h2>
+            <p>Casos de {{ item.client_name }} que no están en otro trabajo.</p>
+          </div>
+        </div>
+      </ng-template>
+
+      <div class="prefill">
+        <label for="link-record">Caso</label>
+        <p-dropdown inputId="link-record" [options]="linkOptions" [(ngModel)]="linkSelected" optionLabel="label"
+          optionValue="id_inspection" [filter]="true" filterBy="label" [loading]="loadingLinkOptions"
+          placeholder="Seleccione el caso" emptyMessage="No hay casos libres de este cliente"
+          styleClass="w-full" appendTo="body">
+          <ng-template let-option pTemplate="item">
+            <div class="provider-option">
+              <strong>{{ option.label }}</strong>
+              <small>{{ option.type }}{{ option.location ? ' · ' + option.location : '' }}</small>
+            </div>
+          </ng-template>
+        </p-dropdown>
+      </div>
+
+      <ng-template pTemplate="footer">
+        <div class="dialog-actions">
+          <p-button label="Cancelar" [outlined]="true" styleClass="clear-button" (onClick)="showLinkDialog = false"></p-button>
+          <p-button label="Vincular" icon="pi pi-link" styleClass="filter-button" [loading]="isSaving"
+            (onClick)="linkRecord(item)"></p-button>
+        </div>
+      </ng-template>
+    </p-dialog>
+  } @else {
+    <div class="detail-loading">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>Cargando trabajo…</span>
+    </div>
+  }
+</p-sidebar>

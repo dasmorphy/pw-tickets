@@ -89,7 +89,7 @@ export class NotificationService {
    * Debe responder un arreglo de NotificationItem (directo o dentro de { data: [] }).
    */
   getNotifications(filter?: any): Observable<any> {
-    let params = new HttpParams();
+    let params = new HttpParams().set('project_id', '3');
     let headers = new HttpHeaders();
 
     if (filter?.user_id) {
@@ -342,6 +342,19 @@ export class NotificationService {
 
     const years = Math.floor(days / 365);
     return `Hace ${years} ${years === 1 ? 'año' : 'años'}`;
+  }
+
+  /**
+   * Pantalla a la que lleva el clic en la notificación, según su `data`.
+   * null = la notificación no tiene destino propio.
+   */
+  getTargetNotification(notification: NotificationItem): { commands: any[]; queryParams?: Record<string, any> } | null {
+    const workItemId = Number(notification?.data?.['work_item_id']);
+    if (workItemId) {
+      // Tablero de trabajos con el detalle de la tarea abierto
+      return { commands: ['/trabajos'], queryParams: { id: workItemId } };
+    }
+    return null;
   }
 
   getIconNotification(notification_type: string): string {

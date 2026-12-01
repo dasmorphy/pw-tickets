@@ -1,0 +1,21 @@
+// Reutiliza los estilos de formulario y diálogo del inventario de materiales
+@import '../../logistics-materials/logistics-materials.component'
+
+.field-hint
+  display: block
+  margin-top: .3rem
+  color: #7c899d
+  font-size: .66rem
+
+.option-with-icon
+  display: inline-flex
+  align-items: center
+  gap: .5rem
+
+  i
+    color: #65748d
+    font-size: .8rem
+
+:host ::ng-deep .material-form textarea.p-inputtext
+  height: auto
+  resize: vertical

@@ -16,6 +16,8 @@ import { InputTextModule } from "primeng/inputtext";
 import { UserService } from 'src/app/services/user.service';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { DocumentUploadComponent } from '../document-upload/document-upload.component';
+import { WorkItemService } from 'src/app/services/work-item.service';
+import { WorkItemDetail } from 'src/app/models/work-item';
 
 @Component({
     selector: 'app-inspection-form',
@@ -44,6 +46,7 @@ export class InspectionFormComponent {
     private glpiService = inject(GlpiService);
     private utilsService = inject(UtilsService);
     private userService = inject(UserService);
+    private workItemService = inject(WorkItemService);
     
     ticketForm: FormGroup;
     
@@ -67,6 +70,10 @@ export class InspectionFormComponent {
     users_intern: any = [];
     minDate: Date = new Date();
     documents: File[] = [];
+    /** Caso creado desde un trabajo del tablero (/nueva-inspeccion?work_item_id=X&type=Soporte) */
+    workItemId: number | null = null;
+    workItem: WorkItemDetail | null = null;
+    private pendingResponsibleId: string | null = null;
 
 
     constructor(private fb: FormBuilder, private route: ActivatedRoute, private router: Router) {
@@ -122,6 +129,13 @@ export class InspectionFormComponent {
         const inspectionId = this.route.snapshot.paramMap.get('id_inspection');
         if (inspectionId) {
             this.ticketIdEdit = Number(inspectionId);
+        } else {
+            const workItemId = Number(this.route.snapshot.queryParamMap.get('work_item_id'));
+            this.workItemId = workItemId || null;
+            const type = this.route.snapshot.queryParamMap.get('type');
+            if (type && this.type.includes(type)) {
+                this.ticketForm.patchValue({ type });
+            }
         }
         // En modo edición, fetchClients carga el registro cuando ya existen los clientes
         this.fetchClients();
@@ -146,6 +160,7 @@ export class InspectionFormComponent {
                 ...user,
                 fullname: user.attributes?.fullname
                 }));
+                this.applyPendingResponsible();
             },
             error: (error: any) => {
                 console.log(error);
@@ -192,6 +207,8 @@ export class InspectionFormComponent {
                 if (this.ticketIdEdit) {
                     console.log('modo edit')
                     this.loadTicket()
+                } else if (this.workItemId) {
+                    this.loadWorkItem()
                 }else{
                     console.log('modo new')
                 }
@@ -259,7 +276,13 @@ export class InspectionFormComponent {
                 end_date: this.isSupport ? end_date : null,
                 // La Inspección asigna su personal técnico al crear el proyecto
                 assigned_technicians: this.isSupport ? this.ticketForm.value.assigned_technicians : [],
-                user: this.user_session?.user
+                user: this.user_session?.user,
+                // Vínculo con el trabajo: el API valida los permisos con el rol de la sesión
+                ...(this.workItemId && !this.ticketIdEdit ? {
+                    work_item_id: this.workItemId,
+                    role: this.user_session?.role,
+                    user_id: this.user_session?.id_user,
+                } : {}),
             };
 
             console.log('Ticket data to save:', ticketData);
@@ -271,6 +294,11 @@ export class InspectionFormComponent {
                     next: (data: any) => {
                         console.log(data)
                         this.utilsService.onSuccess(`${ticketData.type} registrado exitosamente.`);
+                        if (this.workItemId) {
+                            // Vuelve al tablero con el detalle del trabajo abierto
+                            this.router.navigate(['/trabajos'], { queryParams: { id: this.workItemId } });
+                            return;
+                        }
                         this.router.navigate([this.isSupport ? '/soportes-asistencias' : '/inspecciones'])
                     },
                     error: (error: any) => {
@@ -297,6 +325,44 @@ export class InspectionFormComponent {
                 this.utilsService.onError(error?.error?.message ?? 'Error al crear el registro, por favor intente nuevamente');
             }
         })
+    }
+
+    /** Precarga cliente, ubicación, título, prioridad y responsable desde el trabajo */
+    loadWorkItem(): void {
+        this.workItemService.getDetail(this.workItemId!).subscribe({
+            next: (workItem) => {
+                this.workItem = workItem;
+                this.ticketForm.patchValue({
+                    client_id: workItem.client_id,
+                    client_name: workItem.client_name,
+                    ubication_id: workItem.location_id,
+                    ubication_name: workItem.location_name,
+                    title_ticket: workItem.title,
+                    // La inspección usa "Urgente" donde el trabajo usa "Crítica"
+                    priority: workItem.priority === 'Crítica' ? 'Urgente' : workItem.priority,
+                });
+                this.pendingResponsibleId = workItem.assignee_id;
+                this.applyPendingResponsible();
+
+                const client = this.clientsOptions.find(x => String(x.id_client) === String(workItem.client_id));
+                if (client) {
+                    this.changeClient(client);
+                }
+            },
+            error: (error: any) => {
+                console.log(error);
+                this.workItemId = null;
+                this.utilsService.onError(error?.error?.message ?? 'No se pudo obtener el trabajo; el caso se creará sin vincular.');
+            }
+        });
+    }
+
+    /** El responsable del trabajo pasa a la inspección solo si está en la lista de responsables */
+    private applyPendingResponsible() {
+        const user = this.users_intern.find((item: any) => item.id_user === this.pendingResponsibleId);
+        if (user && !this.ticketForm.get('responsible_id')?.value) {
+            this.ticketForm.patchValue({ responsible_id: user.id_user, responsible_name: user.fullname ?? '' });
+        }
     }
 
     setTicketEdit(dataTicket: any) {

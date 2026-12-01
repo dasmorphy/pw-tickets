@@ -1,13 +1,14 @@
 export const environment = {
     apiUrl: 'https://st.telearseg.net',
     apiTicket: 'https://vsion.telearseg.net',
-    vapidKeyFcm: 'BAFdapnCSmeKpJ9yIhtAh0phYUbq_laKTYJ0TsG6yM6rLSPT0WjSTKQVjwH5tcQxWh4Ss5sifY6wvv6PWnFrUIk',
+    vapidKeyFcm: 'BO6TYhJjASiaGwTYm3DM0v48mbHNks5Hxs4ygsWNMoTcxJ7OKXiZ2OBgHKJehPuz_mTxCzbCpYT1z0-aceykDAk',
     firebaseConfg: {
-        apiKey: "AIzaSyCKaMCwT1N4j7sCYsxFygm10rRCEbV_BN0",
-        authDomain: "zentinel-953ad.firebaseapp.com",
-        projectId: "zentinel-953ad",
-        storageBucket: "zentinel-953ad.firebasestorage.app",
-        messagingSenderId: "332083144286",
-        appId: "1:332083144286:android:20f67876adc2418b4a36cf"
+        apiKey: "AIzaSyD8NvV1aAaNMenT5oO6AdbnKQtubCtRqww",
+        authDomain: "vision-tlsg.firebaseapp.com",
+        projectId: "vision-tlsg",
+        storageBucket: "vision-tlsg.firebasestorage.app",
+        messagingSenderId: "863246292699",
+        appId: "1:863246292699:web:6103b454153b759f719efe",
+        measurementId: "G-DKBXMGTXEH"
     }
 };

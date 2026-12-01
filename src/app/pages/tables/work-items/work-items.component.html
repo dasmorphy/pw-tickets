@@ -1,0 +1,449 @@
+<p-toast></p-toast>
+
+<main class="requests-page">
+  <section class="requests-panel wide" aria-labelledby="work-items-title">
+    <header class="panel-heading">
+      <div>
+        <span class="eyebrow">Seguimiento</span>
+        <h1 id="work-items-title">Tablero de trabajos</h1>
+        <p>Trabajos por área: quién lo tiene, en qué estado está y cuál es el próximo paso.</p>
+      </div>
+      <div class="heading-actions">
+        <p-selectButton [options]="viewOptions" [(ngModel)]="view" optionValue="value" [allowEmpty]="false"
+          styleClass="view-switch">
+          <ng-template let-option pTemplate="item">
+            <i [class]="option.icon"></i><span>{{ option.label }}</span>
+          </ng-template>
+        </p-selectButton>
+        <p-button icon="pi pi-refresh" [outlined]="true" styleClass="clear-button icon-button"
+          [loading]="service.isLoading()" pTooltip="Actualizar" tooltipPosition="bottom" ariaLabel="Actualizar"
+          (onClick)="refresh()"></p-button>
+        @if (service.canCreate()) {
+          <p-button label="Nuevo trabajo" icon="pi pi-plus" styleClass="create-button" (onClick)="openCreate()"></p-button>
+        }
+      </div>
+    </header>
+
+    <div class="summary-grid six">
+      <div class="summary-tile">
+        <span class="tile-icon"><i class="pi pi-briefcase"></i></span>
+        <div><span class="tile-label">Abiertos</span><strong class="tile-value">{{ tiles().open }}</strong></div>
+      </div>
+      <button type="button" class="summary-tile danger clickable" (click)="filterAttention()"
+        pTooltip="Ver solo trabajos con alertas" tooltipPosition="bottom">
+        <span class="tile-icon"><i class="pi pi-exclamation-triangle"></i></span>
+        <div><span class="tile-label">Retrasados</span><strong class="tile-value">{{ tiles().overdue }}</strong>
+          <small>compromiso vencido</small></div>
+      </button>
+      <div class="summary-tile warning">
+        <span class="tile-icon"><i class="pi pi-calendar-clock"></i></span>
+        <div><span class="tile-label">Próximo paso</span><strong class="tile-value">{{ tiles().nextStepDue }}</strong>
+          <small>vencido u hoy</small></div>
+      </div>
+      <div class="summary-tile muted">
+        <span class="tile-icon"><i class="pi pi-history"></i></span>
+        <div><span class="tile-label">Sin actualizar</span><strong class="tile-value">{{ tiles().stale }}</strong>
+          <small>5 días o más</small></div>
+      </div>
+      @if (service.canSeeUnassigned()) {
+        <div class="summary-tile">
+          <span class="tile-icon"><i class="pi pi-inbox"></i></span>
+          <div><span class="tile-label">Por asignar</span><strong class="tile-value">{{ tiles().unassigned }}</strong></div>
+        </div>
+      }
+      <div class="summary-tile success">
+        <span class="tile-icon"><i class="pi pi-check-circle"></i></span>
+        <div><span class="tile-label">Por cerrar</span><strong class="tile-value">{{ tiles().pendingClose }}</strong>
+          <small>informe / Visión / factura</small></div>
+      </div>
+    </div>
+
+    <div class="filters work-filters" aria-label="Filtros de trabajos">
+      <div class="filter-field search-field">
+        <label for="wi-search">Buscar</label>
+        <span class="p-input-icon-left w-full">
+          <i class="pi pi-search"></i>
+          <input pInputText id="wi-search" type="search" class="w-full" [ngModel]="search()"
+            (ngModelChange)="search.set($event)" placeholder="Código, trabajo, cliente, sitio…" />
+        </span>
+      </div>
+
+      @if (service.isAdmin()) {
+        <div class="filter-field">
+          <label for="wi-area-filter">Área</label>
+          <p-dropdown inputId="wi-area-filter" [options]="service.roles()" optionLabel="name" optionValue="role"
+            [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)" placeholder="Todas" [showClear]="true"
+            styleClass="request-dropdown" appendTo="body"></p-dropdown>
+        </div>
+      }
+
+      <div class="filter-field">
+        <label for="wi-client-filter">Cliente</label>
+        <p-dropdown inputId="wi-client-filter" [options]="clientOptions()" optionLabel="name" optionValue="id"
+          [ngModel]="clientFilter()" (ngModelChange)="clientFilter.set($event)" placeholder="Todos" [showClear]="true"
+          [filter]="true" filterBy="name" styleClass="request-dropdown" appendTo="body"></p-dropdown>
+      </div>
+
+      <div class="filter-field">
+        <label for="wi-assignee-filter">Responsable</label>
+        <p-dropdown inputId="wi-assignee-filter" [options]="assigneeOptions()" optionLabel="name" optionValue="id"
+          [ngModel]="assigneeFilter()" (ngModelChange)="assigneeFilter.set($event)" placeholder="Todos"
+          [showClear]="true" styleClass="request-dropdown" appendTo="body"></p-dropdown>
+      </div>
+
+      <div class="filter-field">
+        <label for="wi-priority-filter">Prioridad</label>
+        <p-dropdown inputId="wi-priority-filter" [options]="priorities" [ngModel]="priorityFilter()"
+          (ngModelChange)="priorityFilter.set($event)" placeholder="Todas" [showClear]="true"
+          styleClass="request-dropdown" appendTo="body"></p-dropdown>
+      </div>
+
+      <div class="filter-switches">
+        <label class="switch">
+          <p-inputSwitch [ngModel]="onlyAlerts()" (ngModelChange)="onlyAlerts.set($event)"></p-inputSwitch>
+          <span>Con alertas</span>
+        </label>
+        <label class="switch">
+          <p-inputSwitch [ngModel]="onlyMine()" (ngModelChange)="onlyMine.set($event)"></p-inputSwitch>
+          <span>Mis trabajos</span>
+        </label>
+      </div>
+
+      <div class="filter-actions">
+        <p-button icon="pi pi-filter-slash" [outlined]="true" styleClass="clear-button" [disabled]="!hasFilters()"
+          pTooltip="Limpiar filtros" tooltipPosition="top" ariaLabel="Limpiar filtros" (onClick)="clearFilters()"></p-button>
+      </div>
+    </div>
+
+    @switch (view) {
+      <!-- ================= TABLERO ================= -->
+      @case ('board') {
+        <div class="board" [class.dragging]="draggedId() !== null">
+          @for (lane of board(); track lane.column.key) {
+            <section class="board-column" [ngClass]="'col-' + lane.column.key"
+              [class.drop-target]="dragOver() === lane.column.key"
+              (dragover)="onDragOver($event, lane.column)" (dragleave)="onDragLeave($event, lane.column)"
+              (drop)="onDrop($event, lane.column)" [attr.aria-label]="lane.column.label">
+              <header class="column-header">
+                <span class="column-icon"><i [class]="lane.column.icon"></i></span>
+                <div>
+                  <h2>{{ lane.column.label }}</h2>
+                  <small>{{ lane.column.hint }}</small>
+                </div>
+                <span class="column-count">{{ lane.items.length }}</span>
+              </header>
+
+              <div class="column-body">
+                @for (item of lane.items; track item.id_work_item) {
+                  <article class="work-card" tabindex="0" role="button"
+                    [attr.draggable]="item.can_follow_up && item.status !== 'Cerrado'"
+                    [class.is-dragging]="draggedId() === item.id_work_item"
+                    [class.overdue]="item.is_overdue" [class.readonly]="!item.can_follow_up"
+                    (dragstart)="onDragStart($event, item)" (dragend)="onDragEnd()"
+                    (click)="openDetail(item)" (keydown.enter)="openDetail(item)"
+                    [attr.aria-label]="item.code + ' ' + item.title">
+                    <div class="card-top">
+                      <span class="code">{{ item.code }}</span>
+                      <span class="chip small" [ngClass]="ui.priorityTone(item.priority)">{{ item.priority }}</span>
+                    </div>
+
+                    <h3>{{ item.title }}</h3>
+                    <p class="card-client">
+                      <i class="pi pi-building"></i>
+                      <span>{{ item.client_name }} · {{ (item.location_name ?? 'Sin sitio') }}</span>
+                    </p>
+
+                    @if (lane.column.statuses.length > 1) {
+                      <span class="chip small sub-status" [ngClass]="ui.statusTone(item.status)">
+                        <i></i>{{ ui.shortStatus(item.status) }}
+                      </span>
+                    }
+                    @if (item.waiting_area_name) {
+                      <span class="chip small sub-status" [ngClass]="ui.roleTone(item.waiting_role)">
+                        <i class="pi pi-hourglass"></i>Esperando a {{ item.waiting_area_name }}
+                      </span>
+                    }
+
+                    @if (item.next_step && lane.column.key !== 'closed') {
+                      <p class="card-next" [ngClass]="item.next_step_state ? 'due-' + item.next_step_state : ''">
+                        <i class="pi pi-arrow-circle-right"></i>
+                        <span>{{ item.next_step }}</span>
+                      </p>
+                    }
+
+                    <div class="card-flags">
+                      @if (item.is_overdue) {
+                        <span class="chip small alert" pTooltip="Compromiso: {{ item.commitment_date | date: 'dd/MM/yyyy' }}">
+                          <i class="pi pi-exclamation-triangle"></i>Retrasado
+                        </span>
+                      }
+                      @if (item.next_step_state; as due) {
+                        <span class="chip small" [ngClass]="'due-' + due">
+                          <i class="pi pi-calendar"></i>{{ item.next_step_date | date: 'dd/MM' }}
+                        </span>
+                      }
+                      @if (item.is_stale) {
+                        <span class="chip small stale" pTooltip="Días sin actualizar">
+                          <i class="pi pi-history"></i>{{ item.days_since_update }}d
+                        </span>
+                      }
+                      @if (lane.column.key === 'finished') {
+                        <span class="chip small tone-green" pTooltip="Informe · Visión · Facturado">
+                          <i class="pi pi-check-square"></i>{{ service.closureProgress(item) }}/3
+                        </span>
+                      }
+                      @if (item.linked_count) {
+                        <span class="chip small tone-slate" pTooltip="Casos vinculados">
+                          <i class="pi pi-link"></i>{{ item.linked_count }}
+                        </span>
+                      }
+                    </div>
+
+                    <footer class="card-footer">
+                      <span class="chip small" [ngClass]="ui.roleTone(item.assigned_role)">
+                        {{ item.area_name }}
+                      </span>
+                      <span class="avatar" [class.empty]="!item.assignee_id"
+                        [pTooltip]="item.assignee_name ?? 'Sin responsable'" tooltipPosition="top">
+                        {{ ui.initials(item.assignee_name) }}
+                      </span>
+                    </footer>
+                  </article>
+                } @empty {
+                  <div class="column-empty">
+                    <i class="pi pi-inbox"></i>
+                    <span>{{ draggedId() !== null ? 'Suelta aquí' : service.isLoading() ? 'Cargando…' : 'Sin trabajos' }}</span>
+                  </div>
+                }
+              </div>
+            </section>
+          }
+        </div>
+      }
+
+      <!-- ================= TABLA ================= -->
+      @case ('table') {
+        <div class="table-card">
+          <p-table [value]="filteredItems()" [paginator]="true" [rows]="15" [rowsPerPageOptions]="[15, 30, 50]"
+            sortMode="single" styleClass="requests-table work-table" dataKey="id_work_item" [scrollable]="true"
+            [loading]="service.isLoading()">
+            <ng-template pTemplate="header">
+              <tr>
+                <th pSortableColumn="code" style="width: 7rem">Código <p-sortIcon field="code"></p-sortIcon></th>
+                <th style="width: 13rem">Cliente / sitio</th>
+                <th pSortableColumn="title" style="width: 16rem">Trabajo <p-sortIcon field="title"></p-sortIcon></th>
+                <th pSortableColumn="status" style="width: 11rem">Estado <p-sortIcon field="status"></p-sortIcon></th>
+                <th style="width: 9rem">Área</th>
+                <th style="width: 10rem">Responsable</th>
+                <th style="width: 18rem">Situación actual</th>
+                <th pSortableColumn="next_step_date" style="width: 15rem">Próximo paso <p-sortIcon field="next_step_date"></p-sortIcon></th>
+                <th pSortableColumn="commitment_date" style="width: 8rem">Compromiso <p-sortIcon field="commitment_date"></p-sortIcon></th>
+                <th pSortableColumn="updated_at" style="width: 8rem">Actualizado <p-sortIcon field="updated_at"></p-sortIcon></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-item>
+              <tr class="clickable-row" (click)="openDetail(item)" tabindex="0" (keydown.enter)="openDetail(item)">
+                <td>
+                  <span class="code-chip">{{ item.code }}</span>
+                  <span class="chip small priority-dot" [ngClass]="ui.priorityTone(item.priority)">{{ item.priority }}</span>
+                </td>
+                <td>
+                  <strong class="cell-title">{{ item.client_name }}</strong>
+                  <span class="cell-sub">{{ (item.location_name ?? 'Sin sitio') }}</span>
+                </td>
+                <td class="clamp">{{ item.title }}</td>
+                <td>
+                  <span class="chip small" [ngClass]="ui.statusTone(item.status)"><i></i>{{ ui.shortStatus(item.status) }}</span>
+                  @if (item.is_overdue) {
+                    <span class="chip small alert block-chip"><i class="pi pi-exclamation-triangle"></i>Retrasado</span>
+                  }
+                </td>
+                <td><span class="chip small" [ngClass]="ui.roleTone(item.assigned_role)">{{ item.area_name }}</span></td>
+                <td>{{ item.assignee_name ?? '—' }}</td>
+                <td class="clamp muted-cell">{{ item.current_situation || '—' }}</td>
+                <td>
+                  <span class="clamp">{{ item.next_step || '—' }}</span>
+                  @if (item.next_step_date) {
+                    <span class="cell-sub" [ngClass]="item.next_step_state ? 'due-text-' + item.next_step_state : ''">
+                      <i class="pi pi-calendar"></i> {{ item.next_step_date | date: 'dd/MM/yyyy' }}
+                    </span>
+                  }
+                </td>
+                <td [class.text-alert]="item.is_overdue">{{ (item.commitment_date | date: 'dd/MM/yyyy') ?? '—' }}</td>
+                <td>
+                  {{ item.updated_at | date: 'dd/MM/yyyy' }}
+                  @if (item.is_stale) {
+                    <span class="cell-sub due-text-stale">{{ item.days_since_update }} días</span>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="10" class="empty-state">
+                  <i class="pi pi-inbox"></i><strong>Sin trabajos</strong><span>Ajusta los filtros.</span>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+
+      <!-- ================= RESUMEN (hoja "Resumen" del Excel) ================= -->
+      @case ('summary') {
+        <div class="summary-layout">
+          <section class="summary-card">
+            <h2><i class="pi pi-chart-bar"></i>Por estado</h2>
+            <ul class="bars">
+              @for (row of summaryByColumn(); track row.column.key) {
+                <li>
+                  <div class="bar-label">
+                    <span><i [class]="row.column.icon"></i>{{ row.column.label }}</span>
+                    <strong>{{ row.count }}</strong>
+                  </div>
+                  <div class="bar"><span [ngClass]="'bar-' + row.column.key" [style.width.%]="row.percent"></span></div>
+                  @if (row.breakdown.length) {
+                    <ul class="breakdown">
+                      @for (sub of row.breakdown; track sub.status) {
+                        <li><span class="chip small" [ngClass]="ui.statusTone(sub.status)"><i></i>{{ ui.shortStatus(sub.status) }}</span>
+                          <strong>{{ sub.count }}</strong></li>
+                      }
+                    </ul>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+
+          <section class="summary-card">
+            <h2><i class="pi pi-users"></i>Por área <small>(abiertos)</small></h2>
+            <table class="area-table">
+              <thead>
+                <tr>
+                  <th>Área</th>
+                  <th class="numeric">Abiertos</th>
+                  <th class="numeric">Retrasados</th>
+                  <th class="numeric">Bloqueados</th>
+                  <th class="numeric">Por cerrar</th>
+                  <th class="numeric">Sin actualizar</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of summaryByArea(); track row.name) {
+                  <tr>
+                    <td><span class="area-name"><i [class]="row.icon"></i>{{ row.name }}</span></td>
+                    <td class="numeric"><strong>{{ row.open }}</strong></td>
+                    <td class="numeric" [class.text-alert]="row.overdue > 0">{{ row.overdue }}</td>
+                    <td class="numeric">{{ row.blocked }}</td>
+                    <td class="numeric">{{ row.pendingClose }}</td>
+                    <td class="numeric">{{ row.stale }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+
+          <section class="summary-card span-2">
+            <h2><i class="pi pi-exclamation-triangle"></i>Requieren atención <small>(compromiso o próximo paso vencido)</small></h2>
+            @if (attentionItems().length) {
+              <ul class="attention-list">
+                @for (item of attentionItems(); track item.id_work_item) {
+                  <li>
+                    <button type="button" (click)="openDetail(item)">
+                      <span class="code-chip">{{ item.code }}</span>
+                      <span class="attention-title">
+                        <strong>{{ item.title }}</strong>
+                        <small>{{ item.client_name }} · {{ (item.location_name ?? 'Sin sitio') }}</small>
+                      </span>
+                      <span class="chip small" [ngClass]="ui.roleTone(item.assigned_role)">{{ item.area_name }}</span>
+                      <span class="chip small" [ngClass]="ui.statusTone(item.status)"><i></i>{{ ui.shortStatus(item.status) }}</span>
+                      <span class="attention-date" [class.text-alert]="item.is_overdue">
+                        {{ (item.commitment_date | date: 'dd/MM/yyyy') ?? '—' }}
+                      </span>
+                      <i class="pi pi-chevron-right"></i>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="empty">No hay trabajos vencidos.</p>
+            }
+          </section>
+        </div>
+      }
+    }
+  </section>
+
+  <!-- Diálogo al mover: pide área, sub-estado o motivo según la columna destino -->
+  <p-dialog [(visible)]="showMove" [modal]="true" [draggable]="false" [resizable]="false"
+    [style]="{ width: 'min(30rem, calc(100vw - 2rem))' }">
+    <ng-template pTemplate="header">
+      <div class="dialog-title">
+        <span class="type-icon"><i class="pi pi-arrow-right-arrow-left"></i></span>
+        <div>
+          <h2>{{ moveRequest?.title }}</h2>
+          <p>{{ moveRequest?.item?.code }} · {{ moveRequest?.item?.title }}</p>
+        </div>
+      </div>
+    </ng-template>
+
+    @if (moveRequest; as request) {
+      <div class="move-form material-form">
+        <p class="move-hint"><i class="pi pi-info-circle"></i>{{ request.hint }}</p>
+
+        @if (request.needsArea) {
+          <div class="field">
+            <label for="move-area">Área responsable <span class="required">*</span></label>
+            <p-dropdown inputId="move-area" [options]="service.roles()" optionLabel="name" optionValue="role"
+              [(ngModel)]="moveRole" placeholder="Seleccione el área" styleClass="w-full" appendTo="body"></p-dropdown>
+          </div>
+        }
+
+        @if (request.options.length > 1) {
+          <div class="field">
+            <label>Motivo del bloqueo <span class="required">*</span></label>
+            <div class="status-options">
+              @for (option of request.options; track option) {
+                <button type="button" [class.selected]="moveStatus === option" (click)="moveStatus = option">
+                  <span class="chip small" [ngClass]="ui.statusTone(option)"><i></i>{{ option }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @if (request.isBlocked) {
+          <div class="field">
+            <label for="move-waiting">Área que debe actuar</label>
+            <p-dropdown inputId="move-waiting" [options]="service.roles()" optionLabel="name" optionValue="role"
+              [(ngModel)]="moveWaitingRole" [showClear]="true" placeholder="Nadie / el cliente" styleClass="w-full"
+              appendTo="body"></p-dropdown>
+            <small class="field-hint">El trabajo también aparecerá en el tablero de esa área mientras siga bloqueado.</small>
+          </div>
+        }
+
+        @if (request.needsNote) {
+          <div class="field">
+            <label for="move-note">Situación actual <span class="required">*</span></label>
+            <textarea pInputTextarea id="move-note" rows="3" [(ngModel)]="moveNote" class="w-full"
+              placeholder="Se guardará en la bitácora y como situación actual"></textarea>
+          </div>
+        }
+      </div>
+    }
+
+    <ng-template pTemplate="footer">
+      <div class="dialog-actions">
+        <p-button label="Cancelar" [outlined]="true" styleClass="clear-button" [disabled]="isMoving"
+          (onClick)="showMove = false"></p-button>
+        <p-button label="Confirmar" icon="pi pi-check" styleClass="filter-button" [loading]="isMoving"
+          (onClick)="confirmMove()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <app-work-item-detail [(visible)]="showDetail" (visibleChange)="onDetailVisibleChange($event)" [workItemId]="selectedId" (edit)="openEdit($event)"
+    (move)="onMoveFromDetail($event)"></app-work-item-detail>
+
+  <app-work-item-form [(visible)]="showForm" [workItem]="formItem" (saved)="onSaved($event)"></app-work-item-form>
+</main>

@@ -1,0 +1,94 @@
+// Estilos compartidos del tablero de trabajos: chips de estado, área, prioridad y alertas
+
+=tone($bg, $fg)
+  background: $bg
+  color: $fg
+
+.chip
+  display: inline-flex
+  align-items: center
+  gap: .35rem
+  max-width: 100%
+  padding: .3rem .55rem
+  border-radius: .38rem
+  font-size: .68rem
+  font-weight: 600
+  line-height: 1.2
+  white-space: nowrap
+
+  > i:not(.pi)
+    flex: 0 0 .42rem
+    width: .42rem
+    height: .42rem
+    border-radius: 50%
+    background: currentColor
+
+  .pi
+    font-size: .66rem
+
+  &.small
+    padding: .2rem .45rem
+    font-size: .64rem
+
+  &.tone-slate
+    +tone(#eef2f7, #50617c)
+  &.tone-dark
+    +tone(#e3e8f0, #1f2d47)
+  &.tone-amber
+    +tone(#fff5df, #b97600)
+  &.tone-indigo
+    +tone(#eceefe, #4450c4)
+  &.tone-blue
+    +tone(#eaf3ff, #176ad4)
+  &.tone-orange
+    +tone(#fff0e3, #c45a06)
+  &.tone-violet
+    +tone(#f1ebfb, #7947bd)
+  &.tone-green
+    +tone(#e9f8ed, #23944a)
+  &.tone-teal
+    +tone(#e2f6f2, #12806d)
+  &.tone-cyan
+    +tone(#e4f8fb, #0789a0)
+
+  &.priority-baja
+    +tone(#ebf8ef, #24a553)
+  &.priority-media
+    +tone(#fff6e5, #c98500)
+  &.priority-alta
+    +tone(#fff0ee, #e0483f)
+  &.priority-critica
+    +tone(#e7443e, #fff)
+
+  &.alert
+    +tone(#fdecec, #c8302a)
+  &.due-overdue
+    +tone(#fdecec, #c8302a)
+  &.due-today
+    +tone(#fff4e5, #c46a00)
+  &.due-soon
+    +tone(#eef4ff, #2c5fb3)
+  &.stale
+    +tone(#f1f4f8, #65748d)
+
+.avatar
+  display: inline-flex
+  flex: 0 0 1.6rem
+  align-items: center
+  justify-content: center
+  width: 1.6rem
+  height: 1.6rem
+  border-radius: 50%
+  background: #e3ecf8
+  color: #174b88
+  font-size: .58rem
+  font-weight: 800
+
+  &.empty
+    border: 1px dashed #b5c0d0
+    background: transparent
+    color: #8c98aa
+
+.text-alert
+  color: #c8302a !important
+  font-weight: 700

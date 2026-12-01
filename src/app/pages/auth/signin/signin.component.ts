@@ -74,7 +74,7 @@ export class SigninComponent implements OnInit {
         password: this.password,
         fcm_token: fcm_token,
         platform: 'web',
-        project_id: 1,
+        project_id: 3,
       }
   
       this.authService.signIn(data).subscribe({

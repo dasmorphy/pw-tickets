@@ -1,0 +1,479 @@
+@import '../../logistics-materials/logistics-materials.component'
+@import '../work-item-shared'
+
+.badges
+  display: flex
+  flex-wrap: wrap
+  gap: .4rem
+  margin-bottom: 1rem
+
+.move-row
+  display: flex
+  align-items: center
+  gap: .75rem
+  margin-bottom: .5rem
+  padding: .7rem .85rem
+  border: 1px solid #e1e7ef
+  border-radius: .6rem
+  background: #fafbfd
+
+  label
+    flex: 0 0 auto
+    color: #34445f
+    font-size: .72rem
+    font-weight: 700
+
+  p-dropdown
+    flex: 1
+    min-width: 0
+
+.group-label
+  color: #8c98aa
+  font-size: .64rem
+  font-weight: 700
+  letter-spacing: .05em
+  text-transform: uppercase
+
+.section-heading
+  display: flex
+  align-items: center
+  justify-content: space-between
+  margin-bottom: .75rem
+
+  h3
+    margin: 0 !important
+
+.link-button
+  display: inline-flex
+  align-items: center
+  gap: .35rem
+  padding: .3rem .5rem
+  border: 0
+  border-radius: .35rem
+  background: transparent
+  color: #1168d6
+  font-size: .7rem
+  font-weight: 700
+  cursor: pointer
+
+  &:hover
+    background: #eef4ff
+
+  .pi
+    font-size: .68rem
+
+.label
+  display: block
+  margin-bottom: .25rem
+  color: #65748d
+  font-size: .64rem
+  font-weight: 700
+
+.situation p, .next-step p
+  margin: 0
+  color: #24344f
+  font-size: .76rem
+  line-height: 1.5
+  white-space: pre-line
+
+.situation
+  margin-bottom: .75rem
+
+.next-step
+  display: flex
+  gap: .6rem
+  padding: .7rem .8rem
+  border: 1px solid #dfe8f5
+  border-radius: .55rem
+  background: #f6f9fe
+
+  > .pi
+    margin-top: .1rem
+    color: #1168d6
+
+  &.due-overdue
+    border-color: #f5c6c3
+    background: #fff6f5
+
+    > .pi, .label
+      color: #c8302a
+
+  &.due-today
+    border-color: #f6d7ab
+    background: #fffaf2
+
+    > .pi, .label
+      color: #c46a00
+
+.inline-form
+  display: flex
+  flex-direction: column
+  gap: .45rem
+
+  label
+    color: #34445f
+    font-size: .68rem
+    font-weight: 600
+
+.inline-grid
+  display: grid
+  grid-template-columns: 1.4fr 1fr
+  gap: .6rem
+
+  > div
+    display: flex
+    flex-direction: column
+    gap: .35rem
+
+.inline-actions
+  display: flex
+  justify-content: flex-end
+  gap: .4rem
+
+.progress-label
+  color: #23944a
+  font-size: .72rem
+  font-weight: 700
+
+.closure-bar
+  overflow: hidden
+  height: .35rem
+  margin-bottom: .75rem
+  border-radius: 1rem
+  background: #edf1f5
+
+  span
+    display: block
+    height: 100%
+    border-radius: inherit
+    background: #29964d
+    transition: width .2s ease
+
+.checklist
+  display: flex
+  flex-direction: column
+  gap: .45rem
+  margin: 0 0 .85rem
+  padding: 0
+  list-style: none
+
+  li
+    display: flex
+    align-items: center
+    gap: .6rem
+    padding: .55rem .7rem
+    border: 1px solid #e1e7ef
+    border-radius: .5rem
+
+    &.done
+      border-color: #c7e9d1
+      background: #f3fbf5
+
+  label
+    display: inline-flex
+    align-items: center
+    gap: .45rem
+    color: #24344f
+    font-size: .74rem
+    cursor: pointer
+
+    .pi
+      color: #65748d
+      font-size: .72rem
+
+.field-hint
+  display: block
+  margin-top: .35rem
+  color: #7c899d
+  font-size: .66rem
+  text-align: center
+
+.detail-section dl .span-2
+  grid-column: 1 / -1
+
+.person
+  display: flex
+  align-items: center
+  gap: .4rem
+
+.records
+  display: flex
+  flex-direction: column
+  gap: .5rem
+  margin: 0 0 .75rem
+  padding: 0
+  list-style: none
+
+  li
+    display: flex
+    align-items: center
+    gap: .65rem
+    padding: .6rem .7rem
+    border: 1px solid #e1e7ef
+    border-radius: .55rem
+
+.record-icon
+  display: inline-flex
+  flex: 0 0 2rem
+  align-items: center
+  justify-content: center
+  width: 2rem
+  height: 2rem
+  border-radius: .5rem
+  background: #eef4ff
+  color: #1168d6
+
+.record-text
+  display: flex
+  flex: 1
+  min-width: 0
+  flex-direction: column
+  gap: .1rem
+
+  strong
+    color: #14233f
+    font-size: .74rem
+
+  span
+    overflow: hidden
+    color: #34445f
+    font-size: .7rem
+    text-overflow: ellipsis
+    white-space: nowrap
+
+  small
+    color: #8c98aa
+    font-size: .64rem
+
+.record-actions
+  display: grid
+  grid-template-columns: repeat(3, minmax(0, 1fr))
+  gap: .5rem
+
+  button
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    gap: .35rem
+    height: 2.3rem
+    border: 1px dashed #b9c7da
+    border-radius: .45rem
+    background: #fff
+    color: #0b326b
+    font-size: .7rem
+    font-weight: 700
+    cursor: pointer
+
+    &::before
+      content: '+'
+      font-weight: 800
+
+    &:hover
+      border-style: solid
+      background: #f4f8fd
+
+    .pi
+      font-size: .7rem
+
+.comment-box
+  display: flex
+  align-items: flex-end
+  gap: .5rem
+  margin-bottom: 1rem
+
+.timeline
+  position: relative
+  margin: 0
+  padding: 0
+  list-style: none
+
+  &::before
+    content: ''
+    position: absolute
+    top: .5rem
+    bottom: .5rem
+    left: .85rem
+    width: 1px
+    background: #e1e7ef
+
+  li
+    position: relative
+    display: flex
+    gap: .7rem
+    padding-bottom: .9rem
+
+.event-icon
+  z-index: 1
+  display: inline-flex
+  flex: 0 0 1.7rem
+  align-items: center
+  justify-content: center
+  width: 1.7rem
+  height: 1.7rem
+  border: 1px solid #e1e7ef
+  border-radius: 50%
+  background: #fff
+  color: #65748d
+
+  .pi
+    font-size: .64rem
+
+.event-status .event-icon, .event-area .event-icon
+  border-color: #c9dcf7
+  color: #1168d6
+
+.event-follow_up .event-icon, .event-comment .event-icon
+  border-color: #d9cdf0
+  color: #7947bd
+
+.event-linked .event-icon, .event-checklist .event-icon
+  border-color: #c7e9d1
+  color: #23944a
+
+.event-body
+  flex: 1
+  min-width: 0
+  padding-top: .15rem
+
+  time
+    display: block
+    margin-top: .25rem
+    color: #8c98aa
+    font-size: .62rem
+
+.event-head
+  color: #50617c
+  font-size: .72rem
+
+  strong
+    margin-right: .3rem
+    color: #14233f
+
+.event-change
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  gap: .35rem
+  margin-top: .3rem
+  font-size: .66rem
+
+  span
+    padding: .15rem .4rem
+    border-radius: .3rem
+    background: #eef2f7
+    color: #34425c
+    font-weight: 600
+
+  .pi
+    color: #8c98aa
+    font-size: .58rem
+
+.event-note
+  margin: .35rem 0 0
+  padding: .5rem .6rem
+  border-radius: .4rem
+  background: #f6f8fb
+  color: #34445f
+  font-size: .72rem
+  line-height: 1.5
+  white-space: pre-line
+
+.prefill
+  display: flex
+  flex-direction: column
+  gap: .6rem
+
+  dl
+    display: grid
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+    gap: .6rem 1rem
+    margin: 0 0 .3rem
+    padding: .8rem .9rem
+    border: 1px solid #e1e7ef
+    border-radius: .55rem
+    background: #fafbfd
+
+  dt
+    color: #65748d
+    font-size: .64rem
+    font-weight: 600
+
+  dd
+    margin: .15rem 0 0
+    color: #24344f
+    font-size: .74rem
+
+  > label
+    color: #34445f
+    font-size: .72rem
+    font-weight: 600
+
+  input
+    height: 2.5rem
+    font-size: .78rem
+
+.prefill-note
+  display: flex
+  gap: .5rem
+  margin: 0
+  padding: .7rem .8rem
+  border-radius: .5rem
+  background: #eef4ff
+  color: #2c4f86
+  font-size: .72rem
+  line-height: 1.5
+
+  .pi
+    margin-top: .15rem
+
+:host ::ng-deep
+  .work-sidebar
+    width: 34rem
+
+  .inline-form, .comment-box
+    .p-inputtext
+      border-color: #dbe3ee
+      border-radius: .45rem
+      font-size: .76rem
+
+    input.p-inputtext
+      height: 2.4rem
+
+  .inline-actions .filter-button, .comment-box .filter-button
+    border-color: #0b326b
+    background: #0b326b
+
+  .detail-section > .filter-button, .detail-section p-button .filter-button
+    height: 2.5rem
+    border-color: #0b326b
+    background: #0b326b
+    font-size: .76rem
+    font-weight: 600
+
+@media screen and (max-width: 700px)
+  .record-actions, .inline-grid, .prefill dl
+    grid-template-columns: 1fr
+
+.loading-icon
+  align-self: center
+  color: #8c98aa
+  font-size: .8rem
+
+.detail-loading
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  gap: .6rem
+  min-height: 12rem
+  color: #8c98aa
+  font-size: .76rem
+
+  .pi
+    font-size: 1.4rem
+
+.records .close-button.danger
+  color: #d6362f
+
+  &:hover
+    background: #fdecec

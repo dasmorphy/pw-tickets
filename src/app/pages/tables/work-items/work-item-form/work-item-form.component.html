@@ -1,0 +1,139 @@
+<p-dialog [visible]="visible" (visibleChange)="visibleChange.emit($event)" (onShow)="onShow()" [modal]="true"
+  [draggable]="false" [resizable]="false" [closable]="false" [closeOnEscape]="true"
+  [style]="{ width: 'min(46rem, calc(100vw - 2rem))' }">
+  <ng-template pTemplate="header">
+    <div class="dialog-title">
+      <span class="type-icon"><i class="pi" [ngClass]="isEdit ? 'pi-pencil' : 'pi-plus'"></i></span>
+      <div>
+        <h2>{{ isEdit ? 'Editar trabajo' : 'Nuevo trabajo' }}</h2>
+        <p>{{ isEdit ? 'Actualiza los datos, el área o el responsable.' : 'Registra el trabajo y asígnalo al área responsable.' }}</p>
+      </div>
+    </div>
+  </ng-template>
+
+  <form [formGroup]="form" class="material-form" (ngSubmit)="save()" id="work-item-form">
+    <div class="form-block">
+      <h3>Cliente y trabajo</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label for="wi-client">Cliente <span class="required">*</span></label>
+          <p-dropdown inputId="wi-client" formControlName="client_id" [options]="clients" optionLabel="name"
+            optionValue="id_client" [filter]="true" filterBy="name" placeholder="Seleccione un cliente"
+            [loading]="loadingClients"
+            styleClass="w-full" appendTo="body" emptyFilterMessage="Sin resultados"></p-dropdown>
+          @if (isInvalid('client_id')) {
+            <small class="field-error">Seleccione el cliente.</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="wi-location">Sitio / propiedad</label>
+          <p-dropdown inputId="wi-location" formControlName="location_id" [options]="locations" optionLabel="name"
+            optionValue="id_location" [filter]="true" filterBy="name" [showClear]="true" [loading]="loadingLocations"
+            [placeholder]="locations.length ? 'Seleccione un sitio' : 'Sin sitios / pendiente'"
+            emptyMessage="El cliente no tiene ubicaciones" styleClass="w-full" appendTo="body"></p-dropdown>
+          <small class="field-hint">Ubicaciones registradas en Clientes.</small>
+        </div>
+
+        <div class="field span-2">
+          <label for="wi-title">Trabajo <span class="required">*</span></label>
+          <input pInputText id="wi-title" formControlName="title" class="w-full" maxlength="200"
+            placeholder="Ej. Instalación cámara PTZ P5" />
+          @if (isInvalid('title')) {
+            <small class="field-error">Describa el trabajo.</small>
+          }
+        </div>
+
+        <div class="field span-2">
+          <label for="wi-description">Descripción</label>
+          <textarea pInputTextarea id="wi-description" formControlName="description" rows="2" class="w-full"
+            placeholder="Detalle opcional del alcance"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-block">
+      <h3>Asignación <small>· el rol del área define qué jefe lo gestiona</small></h3>
+      <div class="form-grid three">
+        <div class="field">
+          <label for="wi-area">Área responsable</label>
+          <p-dropdown inputId="wi-area" formControlName="assigned_role" [options]="service.roles()" optionLabel="name"
+            optionValue="role" [showClear]="areaClearable" placeholder="Por asignar" styleClass="w-full" appendTo="body">
+            <ng-template let-role pTemplate="item">
+              <span class="option-with-icon"><i [class]="ui.roleIcon(role.role)"></i>{{ role.name }}</span>
+            </ng-template>
+          </p-dropdown>
+          @if (areaLocked) {
+            <small class="field-hint">Se crea en el tablero de su rol.</small>
+          } @else if (isEdit && !service.isAdmin()) {
+            <small class="field-hint">Si lo pasa a otra área, deja de gestionarlo.</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="wi-assignee">Responsable</label>
+          <p-dropdown inputId="wi-assignee" formControlName="assignee_id" [options]="areaUsers" optionLabel="name"
+            optionValue="id_user" [showClear]="true" [filter]="true" filterBy="name" [loading]="loadingUsers"
+            placeholder="Jefe del área" emptyMessage="Elija primero un área"
+            styleClass="w-full" appendTo="body">
+            <ng-template let-user pTemplate="item">
+              <div class="provider-option">
+                <strong>{{ user.name }}</strong>
+                @if (user.role) { <small>{{ user.role }}</small> }
+              </div>
+            </ng-template>
+          </p-dropdown>
+        </div>
+
+        <div class="field">
+          <label for="wi-priority">Prioridad <span class="required">*</span></label>
+          <p-dropdown inputId="wi-priority" formControlName="priority" [options]="priorities" styleClass="w-full"
+            appendTo="body"></p-dropdown>
+        </div>
+
+        <div class="field">
+          <label for="wi-scheduled">Fecha programada</label>
+          <input pInputText type="date" id="wi-scheduled" formControlName="scheduled_date" class="w-full" />
+        </div>
+
+        <div class="field">
+          <label for="wi-commitment">Fecha de compromiso <span class="required">*</span></label>
+          <input pInputText type="date" id="wi-commitment" formControlName="commitment_date" class="w-full" />
+          @if (isInvalid('commitment_date')) {
+            <small class="field-error">Indique la fecha de compromiso.</small>
+          } @else {
+            <small class="field-hint">Al vencer, el trabajo se marca como retrasado.</small>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="form-block">
+      <h3>Seguimiento</h3>
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="wi-situation">Situación actual</label>
+          <textarea pInputTextarea id="wi-situation" formControlName="current_situation" rows="2" class="w-full"
+            placeholder="Ej. Material en la propiedad, bajo techo y resguardado."></textarea>
+        </div>
+        <div class="field">
+          <label for="wi-next">Próximo paso</label>
+          <input pInputText id="wi-next" formControlName="next_step" class="w-full"
+            placeholder="Ej. Programar ejecución" />
+        </div>
+        <div class="field">
+          <label for="wi-next-date">Fecha del próximo paso</label>
+          <input pInputText type="date" id="wi-next-date" formControlName="next_step_date" class="w-full" />
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-actions">
+      <p-button label="Cancelar" [outlined]="true" styleClass="clear-button" [disabled]="isSaving" (onClick)="close()"></p-button>
+      <p-button [label]="isEdit ? 'Guardar cambios' : 'Crear trabajo'" icon="pi pi-save" styleClass="filter-button"
+        [loading]="isSaving" (onClick)="save()"></p-button>
+    </div>
+  </ng-template>
+</p-dialog>

@@ -59,6 +59,13 @@ export class MenuComponent implements OnInit {
         command: () => { this.clickHiddenToggle(true) },
       },
       {
+        label: 'Trabajos',
+        icon: 'pi pi-th-large',
+        routerLink: ['trabajos'],
+        visible: this.user_permissions_signal()?.includes('VER_TRABAJOS'),
+        command: () => { this.clickHiddenToggle(true) },
+      },
+      {
         label: 'Casos',
         icon: 'pi pi-list-check',
         visible: this.user_permissions_signal()?.includes('VER_INSPECCION'),

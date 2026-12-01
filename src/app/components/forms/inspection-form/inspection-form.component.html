@@ -9,6 +9,17 @@
                     <h2>Inspección</h2>
                 </header>
 
+                @if (workItemId) {
+                    <div class="work-item-banner" role="note">
+                        <i class="pi pi-link"></i>
+                        <span>
+                            Este caso quedará vinculado al trabajo
+                            <strong>{{ workItem?.code ?? '…' }}</strong>
+                            @if (workItem) { · {{ workItem.title }} }
+                        </span>
+                    </div>
+                }
+
                 <form #commercialForm="ngForm" [formGroup]="ticketForm" class="commercial-form">
                     <div class="form-grid">
                         <div class="field">

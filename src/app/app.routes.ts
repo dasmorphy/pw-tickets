@@ -21,6 +21,8 @@ import { LogisticsMaterialsComponent } from './pages/tables/logistics-materials/
 import { RegisterTicketTechnicalComponent } from './components/forms/register-ticket-technical/register-ticket-technical.component';
 import { ClientsComponent } from './pages/tables/clients/clients.component';
 import { PendingMaterialsComponent } from './pages/tables/pending-materials/pending-materials.component';
+import { WorkItemsComponent } from './pages/tables/work-items/work-items.component';
+import { NotificationsComponent } from './pages/notifications/notifications.component';
 
 export const routes: Routes = [
     {
@@ -68,6 +70,12 @@ export const routes: Routes = [
                 // form_type: comercial | financiero
                 path: "editar-ticket/:inspection_id/:ticket_intern/:form_type",
                 loadComponent: () => RequestDetailComponent,
+                canActivate: [AuthGuard]
+            },
+            {
+                // Maqueta: tablero de trabajos (seguimiento kanban por área), sin backend
+                path: "trabajos",
+                loadComponent: () => WorkItemsComponent,
                 canActivate: [AuthGuard]
             },
             {
@@ -195,6 +203,11 @@ export const routes: Routes = [
                     permission: 'VER_PROYECTOS'
                 }
             },
+            {
+                path: "notificaciones",
+                loadComponent: () => NotificationsComponent,
+                canActivate: [AuthGuard]
+            }
         ],
         canActivate: [AuthGuard]
     },

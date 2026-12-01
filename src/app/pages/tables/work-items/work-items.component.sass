@@ -1,0 +1,666 @@
+// Reutiliza encabezado, tiles, filtros, tabla y diálogos de las otras tablas
+@import '../logistics-materials/logistics-materials.component'
+@import 'work-item-shared'
+
+.requests-panel.wide
+  max-width: none
+
+.heading-actions
+  flex-wrap: wrap
+  justify-content: flex-end
+
+.field-hint
+  display: block
+  margin-top: .3rem
+  color: #7c899d
+  font-size: .66rem
+
+// ---------- Tiles ----------
+.summary-grid.six
+  grid-template-columns: repeat(6, minmax(0, 1fr))
+
+.summary-tile
+  &.clickable
+    font: inherit
+    text-align: left
+    cursor: pointer
+    transition: border-color .15s ease, box-shadow .15s ease
+
+    &:hover
+      border-color: #f1b3af
+      box-shadow: 0 4px 16px rgba(200, 48, 42, .1)
+
+    &:focus-visible
+      outline: 2px solid #c8302a
+      outline-offset: 2px
+
+  &.danger .tile-icon
+    background: #fdecec
+    color: #c8302a
+
+  &.muted .tile-icon
+    background: #f1f4f8
+    color: #65748d
+
+  &.success .tile-icon
+    background: #e9f8ed
+    color: #29964d
+
+// ---------- Filtros ----------
+.filters.work-filters
+  grid-template-columns: minmax(14rem, 1.6fr) repeat(auto-fit, minmax(9rem, 1fr)) auto auto
+
+.filter-switches
+  display: flex
+  align-items: center
+  gap: 1rem
+  height: 2.55rem
+
+.switch
+  display: inline-flex
+  align-items: center
+  gap: .45rem
+  color: #34425c
+  font-size: .72rem
+  font-weight: 600
+  white-space: nowrap
+  cursor: pointer
+
+// ---------- Tablero ----------
+.board
+  display: grid
+  grid-auto-columns: minmax(17rem, 1fr)
+  grid-auto-flow: column
+  gap: .85rem
+  overflow-x: auto
+  padding-bottom: .75rem
+  scroll-snap-type: x proximity
+
+.board-column
+  display: flex
+  flex-direction: column
+  min-height: 24rem
+  max-height: calc(100vh - 14rem)
+  border: 1px solid #e0e7f0
+  border-radius: .85rem
+  background: #eef2f7
+  scroll-snap-align: start
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease
+
+  &.drop-target
+    border-color: #1671df
+    background: #e5f0ff
+    box-shadow: inset 0 0 0 2px rgba(22, 113, 223, .25)
+
+.column-header
+  display: flex
+  align-items: center
+  gap: .6rem
+  padding: .8rem .85rem .7rem
+  border-bottom: 1px solid #e0e7f0
+
+  > div
+    flex: 1
+    min-width: 0
+
+  h2
+    margin: 0
+    color: #10254b
+    font-size: .82rem
+
+  small
+    display: block
+    overflow: hidden
+    color: #7c899d
+    font-size: .64rem
+    text-overflow: ellipsis
+    white-space: nowrap
+
+.column-icon
+  display: inline-flex
+  flex: 0 0 1.8rem
+  align-items: center
+  justify-content: center
+  width: 1.8rem
+  height: 1.8rem
+  border-radius: .5rem
+  background: #fff
+  color: #50617c
+
+  .pi
+    font-size: .78rem
+
+.col-unassigned .column-icon
+  color: #65748d
+.col-pending .column-icon
+  color: #b97600
+.col-scheduled .column-icon
+  color: #4450c4
+.col-in_progress .column-icon
+  color: #176ad4
+.col-blocked .column-icon
+  color: #c45a06
+.col-finished .column-icon
+  color: #23944a
+.col-closed .column-icon
+  color: #1f2d47
+
+.column-count
+  min-width: 1.6rem
+  padding: .15rem .45rem
+  border-radius: 1rem
+  background: #fff
+  color: #34425c
+  font-size: .7rem
+  font-weight: 800
+  text-align: center
+
+.column-body
+  display: flex
+  flex: 1
+  flex-direction: column
+  gap: .6rem
+  overflow-y: auto
+  padding: .7rem
+
+.column-empty
+  display: flex
+  flex: 1
+  min-height: 6rem
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  gap: .35rem
+  border: 1px dashed #cbd5e2
+  border-radius: .6rem
+  color: #8c98aa
+  font-size: .7rem
+
+.board.dragging .column-empty
+  border-color: #1671df
+  color: #1671df
+
+// ---------- Tarjeta ----------
+.work-card
+  display: flex
+  flex-direction: column
+  gap: .45rem
+  padding: .75rem .8rem
+  border: 1px solid #e0e7f0
+  border-left: 3px solid transparent
+  border-radius: .65rem
+  background: #fff
+  box-shadow: 0 1px 3px rgba(22, 45, 82, .06)
+  cursor: pointer
+  transition: box-shadow .15s ease, transform .15s ease, opacity .15s ease
+
+  &[draggable="true"]
+    cursor: grab
+
+  &:hover
+    box-shadow: 0 6px 16px rgba(22, 45, 82, .1)
+    transform: translateY(-1px)
+
+  &:focus-visible
+    outline: 2px solid #1671df
+    outline-offset: 2px
+
+  &.overdue
+    border-left-color: #e7443e
+
+  &.is-dragging
+    opacity: .45
+
+  h3
+    display: -webkit-box
+    overflow: hidden
+    margin: 0
+    color: #14233f
+    font-size: .78rem
+    line-height: 1.35
+    -webkit-box-orient: vertical
+    -webkit-line-clamp: 2
+
+.card-top
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: .5rem
+
+.code
+  color: #7c899d
+  font-size: .64rem
+  font-weight: 700
+  letter-spacing: .03em
+
+.card-client
+  display: flex
+  align-items: center
+  gap: .35rem
+  margin: 0
+  color: #50617c
+  font-size: .68rem
+
+  .pi
+    color: #9aa6b8
+    font-size: .64rem
+
+  span
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+
+.sub-status
+  align-self: flex-start
+
+.card-next
+  display: flex
+  gap: .35rem
+  margin: 0
+  padding: .4rem .5rem
+  border-radius: .4rem
+  background: #f6f8fb
+  color: #34445f
+  font-size: .68rem
+  line-height: 1.4
+
+  .pi
+    margin-top: .1rem
+    color: #1168d6
+    font-size: .66rem
+
+  span
+    display: -webkit-box
+    overflow: hidden
+    -webkit-box-orient: vertical
+    -webkit-line-clamp: 2
+
+  &.due-overdue
+    background: #fff4f3
+
+    .pi
+      color: #c8302a
+
+  &.due-today
+    background: #fff8ec
+
+    .pi
+      color: #c46a00
+
+.card-flags
+  display: flex
+  flex-wrap: wrap
+  gap: .3rem
+
+  &:empty
+    display: none
+
+.card-footer
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: .5rem
+  padding-top: .45rem
+  border-top: 1px solid #f0f3f7
+
+// ---------- Tabla ----------
+.work-table-wrapper, .table-card
+  overflow: hidden
+
+:host ::ng-deep .work-table
+  table
+    min-width: 1300px
+    table-layout: auto
+
+  th
+    width: auto
+
+  td
+    height: auto
+    padding: .65rem .8rem
+    vertical-align: top
+
+.clickable-row
+  cursor: pointer
+
+  &:focus-visible
+    outline: 2px solid #1671df
+    outline-offset: -2px
+
+.priority-dot
+  display: inline-flex
+  margin-top: .35rem
+
+.cell-title
+  display: block
+  color: #14233f
+  font-size: .74rem
+
+.cell-sub
+  display: block
+  margin-top: .2rem
+  color: #7c899d
+  font-size: .66rem
+
+  .pi
+    font-size: .62rem
+
+.due-text-overdue
+  color: #c8302a
+  font-weight: 700
+
+.due-text-today
+  color: #c46a00
+  font-weight: 700
+
+.due-text-soon
+  color: #2c5fb3
+
+.due-text-stale
+  color: #8c98aa
+
+.block-chip
+  display: inline-flex
+  margin-top: .3rem
+
+.clamp
+  display: -webkit-box
+  overflow: hidden
+  -webkit-box-orient: vertical
+  -webkit-line-clamp: 3
+
+// ---------- Resumen ----------
+.summary-layout
+  display: grid
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr)
+  gap: 1rem
+
+.summary-card
+  padding: 1.1rem 1.2rem
+  border: 1px solid #e0e7f0
+  border-radius: .85rem
+  background: #fff
+  box-shadow: 0 3px 14px rgba(22, 45, 82, .04)
+
+  &.span-2
+    grid-column: 1 / -1
+
+  h2
+    display: flex
+    align-items: center
+    gap: .5rem
+    margin: 0 0 1rem
+    color: #10254b
+    font-size: .9rem
+
+    .pi
+      color: #124e98
+      font-size: .82rem
+
+    small
+      color: #8c98aa
+      font-size: .7rem
+      font-weight: 400
+
+.bars
+  display: flex
+  flex-direction: column
+  gap: .85rem
+  margin: 0
+  padding: 0
+  list-style: none
+
+.bar-label
+  display: flex
+  align-items: center
+  justify-content: space-between
+  margin-bottom: .3rem
+  color: #34425c
+  font-size: .74rem
+
+  span
+    display: inline-flex
+    align-items: center
+    gap: .4rem
+
+  .pi
+    color: #7c899d
+    font-size: .7rem
+
+  strong
+    color: #10254b
+    font-variant-numeric: tabular-nums
+
+.bar
+  overflow: hidden
+  height: .5rem
+  border-radius: 1rem
+  background: #edf1f5
+
+  span
+    display: block
+    height: 100%
+    min-width: 2px
+    border-radius: inherit
+    background: #7c899d
+
+  .bar-pending
+    background: #e3a008
+  .bar-scheduled
+    background: #5b67d8
+  .bar-in_progress
+    background: #1671df
+  .bar-blocked
+    background: #e07020
+  .bar-finished
+    background: #29964d
+  .bar-closed
+    background: #1f2d47
+
+.breakdown
+  display: flex
+  flex-wrap: wrap
+  gap: .4rem .8rem
+  margin: .5rem 0 0
+  padding: 0
+  list-style: none
+
+  li
+    display: inline-flex
+    align-items: center
+    gap: .35rem
+    font-size: .7rem
+
+table.area-table
+  width: 100%
+  table-layout: auto
+
+  th, td
+    width: auto
+    height: 2.6rem
+
+  th.numeric, td.numeric
+    text-align: right
+
+.area-name
+  display: inline-flex
+  align-items: center
+  gap: .45rem
+
+  .pi
+    color: #7c899d
+    font-size: .72rem
+
+.attention-list
+  display: flex
+  flex-direction: column
+  gap: .45rem
+  margin: 0
+  padding: 0
+  list-style: none
+
+  button
+    display: flex
+    align-items: center
+    gap: .75rem
+    width: 100%
+    padding: .6rem .75rem
+    border: 1px solid #edf1f5
+    border-radius: .55rem
+    background: #fff
+    font: inherit
+    text-align: left
+    cursor: pointer
+
+    &:hover
+      border-color: #d7e0ec
+      background: #f9fbfe
+
+    &:focus-visible
+      outline: 2px solid #1671df
+      outline-offset: 1px
+
+    > .pi
+      color: #9aa6b8
+      font-size: .7rem
+
+.attention-title
+  display: flex
+  flex: 1
+  min-width: 0
+  flex-direction: column
+
+  strong, small
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+
+  strong
+    color: #14233f
+    font-size: .76rem
+
+  small
+    color: #7c899d
+    font-size: .66rem
+
+.attention-date
+  color: #50617c
+  font-size: .72rem
+  font-variant-numeric: tabular-nums
+
+// ---------- Diálogo de movimiento ----------
+.move-form
+  gap: .9rem
+
+.move-hint
+  display: flex
+  gap: .5rem
+  margin: 0
+  padding: .65rem .8rem
+  border-radius: .5rem
+  background: #eef4ff
+  color: #2c4f86
+  font-size: .72rem
+  line-height: 1.5
+
+  .pi
+    margin-top: .15rem
+
+.status-options
+  display: flex
+  flex-direction: column
+  gap: .4rem
+
+  button
+    display: flex
+    padding: .5rem .6rem
+    border: 1px solid #e1e7ef
+    border-radius: .5rem
+    background: #fff
+    cursor: pointer
+
+    &:hover
+      background: #f6f8fb
+
+    &.selected
+      border-color: #1671df
+      box-shadow: 0 0 0 2px rgba(22, 113, 223, .15)
+
+    &:focus-visible
+      outline: 2px solid #1671df
+      outline-offset: 1px
+
+:host ::ng-deep
+  .view-switch
+    display: flex
+
+    .p-button
+      display: inline-flex
+      gap: .4rem
+      height: 2.55rem
+      padding: 0 .85rem
+      border-color: #d7e0ec
+      background: #fff
+      color: #50617c
+      font-size: .74rem
+      font-weight: 600
+
+      &.p-highlight
+        border-color: #0b326b
+        background: #0b326b
+        color: #fff
+
+  .icon-button
+    width: 2.55rem
+    height: 2.55rem
+    border-color: #d7e0ec
+    background: #fff
+    color: #50617c
+
+  .filter-actions .clear-button
+    width: 2.55rem
+    height: 2.55rem
+    border-color: #d7e0ec
+    color: #50617c
+
+  .move-form textarea.p-inputtext
+    height: auto
+
+@media screen and (max-width: 1280px)
+  .summary-grid.six
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+
+  .filters.work-filters
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+
+  .filter-switches, .filter-actions
+    grid-column: auto
+
+@media screen and (max-width: 900px)
+  .summary-layout
+    grid-template-columns: 1fr
+
+  .summary-card.span-2
+    grid-column: auto
+
+@media screen and (max-width: 700px)
+  .summary-grid.six
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+
+  .filters.work-filters
+    grid-template-columns: 1fr
+
+  .board
+    grid-auto-columns: 85vw
+
+  .board-column
+    max-height: none
+
+  .heading-actions
+    justify-content: flex-start
+
+  .view-switch span
+    display: none
+
+  .attention-list button
+    flex-wrap: wrap
