@@ -49,6 +49,11 @@ export class GlpiService {
         });
     }
 
+    /** Elimina el documento de inspection_documents y su archivo del servidor. */
+    deleteInspectionDocument(idDocument: number) {
+        return this.http.delete(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/inspection-documents/${idDocument}`);
+    }
+
     // Respuesta completa: el nombre del archivo ("<código> - <proyecto>.pdf") viene en Content-Disposition
     downloadSaleQuote(idDocument: number, inline = false): Observable<HttpResponse<Blob>> {
         return this.http.get(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/sale-quotation/${idDocument}/pdf`, {
@@ -201,6 +206,11 @@ export class GlpiService {
             channel: 'TLSG_WEB',
             externalTransactionId: uuidv4(),
         });
+    }
+
+    // Cambios del técnico en los materiales de un registro devuelto (se aplican a la proforma al aprobarlo)
+    getTechnicalMaterialChanges(inspection_id: number) {
+        return this.http.get(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/technical-material-changes/${inspection_id}`);
     }
 
     getInspectionMaterials(inspection_id: number) {

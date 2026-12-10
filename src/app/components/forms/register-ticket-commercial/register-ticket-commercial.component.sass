@@ -1132,3 +1132,72 @@
 
   :host::ng-deep .form-actions .p-button
     width: 100%
+
+// Cambios del técnico en los materiales (registro devuelto a Técnica)
+.technical-changes
+  margin-bottom: 1rem
+  padding: .8rem .9rem
+  border: 1px solid #f0e2b8
+  border-radius: .5rem
+  background: #fffbf0
+
+  p
+    margin: .25rem 0 .6rem
+    color: #6f7d94
+    font-size: .66rem
+
+  ul
+    display: flex
+    flex-direction: column
+    gap: .4rem
+    margin: 0
+    padding: 0
+    list-style: none
+
+  li
+    display: grid
+    grid-template-columns: auto 1fr auto auto
+    align-items: center
+    gap: .6rem
+    font-size: .7rem
+    color: #14233f
+
+.technical-changes-header
+  display: flex
+  align-items: center
+  gap: .5rem
+
+  h4
+    margin: 0
+    font-size: .76rem
+    color: #14233f
+
+.change-action
+  padding: .1rem .45rem
+  border-radius: 1rem
+  font-size: .6rem
+  font-weight: 600
+  background: #e8f2ff
+  color: #156bd7
+
+.change-agregado
+  background: #e9f8ed
+  color: #29964d
+
+.change-eliminado
+  background: #fdecec
+  color: #c93c3c
+
+.change-meta
+  color: #6f7d94
+  font-size: .64rem
+  white-space: nowrap
+
+.change-state
+  color: #b07a00
+  font-size: .64rem
+  font-weight: 600
+  white-space: nowrap
+
+  &.applied
+    color: #29964d

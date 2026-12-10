@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { HttpResponse } from '@angular/common/http';
 import { Component, EventEmitter, inject, Input, OnChanges, Output } from '@angular/core';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
 import { SidebarModule } from 'primeng/sidebar';
 import { GlpiService } from 'src/app/services/glpi.service';
 import { ProjectTechnicalService } from 'src/app/services/project-technical.service';
@@ -55,7 +57,7 @@ const TYPE_LABELS: Record<TicketDetailType, { label: string; icon: string }> = {
 @Component({
     selector: 'app-ticket-detail-sidebar',
     standalone: true,
-    imports: [CommonModule, SidebarModule],
+    imports: [CommonModule, SidebarModule, DialogModule, ButtonModule],
     templateUrl: './ticket-detail-sidebar.component.html',
     styleUrls: ['./ticket-detail-sidebar.component.sass']
 })
@@ -83,6 +85,10 @@ export class TicketDetailSidebarComponent implements OnChanges {
     // id_document en descarga/visualización, para deshabilitar sus botones
     busyDocumentId: number | null = null;
     private documentsRequestId: number | null = null;
+    // Documento pendiente de confirmar su eliminación
+    documentToDelete: InspectionDocument | null = null;
+    showDeleteDocument = false;
+    isDeletingDocument = false;
 
     // El catálogo se pide una sola vez y solo cuando se abre un registro técnico con materiales
     private catalog: any[] | null = null;
@@ -391,6 +397,45 @@ export class TicketDetailSidebarComponent implements OnChanges {
         });
     }
 
+    confirmDeleteDocument(document: InspectionDocument): void {
+        this.documentToDelete = document;
+        this.showDeleteDocument = true;
+    }
+
+    cancelDeleteDocument(): void {
+        if (this.isDeletingDocument) return;
+        this.showDeleteDocument = false;
+        this.documentToDelete = null;
+    }
+
+    deleteDocument(): void {
+        const document = this.documentToDelete;
+        if (!document) return;
+
+        this.isDeletingDocument = true;
+        this.busyDocumentId = document.id_document;
+        this.glpiService.deleteInspectionDocument(document.id_document).subscribe({
+            next: (response: any) => {
+                this.isDeletingDocument = false;
+                this.busyDocumentId = null;
+                this.showDeleteDocument = false;
+                this.documentToDelete = null;
+                this.documents = this.documents.filter(d => d.id_document !== document.id_document);
+                // Si los documentos vienen en el registro de la tabla, también se quitan ahí
+                // para que no reaparezcan al volver a abrir el detalle
+                if (Array.isArray(this.data?.documents)) {
+                    this.data.documents = this.documents;
+                }
+                this.utilsService.onSuccess(response?.message ?? 'Documento eliminado correctamente');
+            },
+            error: (error: any) => {
+                this.isDeletingDocument = false;
+                this.busyDocumentId = null;
+                console.error('Error al eliminar documento:', error);
+                this.utilsService.onError(error?.error?.message ?? 'No se pudo eliminar el documento.');
+            }
+        });
+    }
 
     downloadSaleQuote(id_quote: number): void {
         this.loadingSaleQuote = true;

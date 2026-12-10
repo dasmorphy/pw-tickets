@@ -9,6 +9,7 @@ import { DropdownModule } from 'primeng/dropdown';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextareaModule } from 'primeng/inputtextarea';
+import { InputTextModule } from 'primeng/inputtext';
 import { SplitButtonModule } from 'primeng/splitbutton';
 import { Table, TableModule } from 'primeng/table';
 import { TabViewModule } from 'primeng/tabview';
@@ -58,6 +59,7 @@ interface CommercialFollowup {
     MultiSelectModule,
     DialogModule,
     InputTextareaModule,
+    InputTextModule,
     TableModule,
     TabViewModule,
     TooltipModule,
@@ -71,6 +73,13 @@ interface CommercialFollowup {
 })
 export class TicketsCommercialComponent {
   @ViewChild('pendingTable') pendingTable?: Table;
+
+  /** Texto del buscador por tabla (pendientes / registrados) */
+  tableSearch: Record<string, string> = { pendingTable: '', completedTable: '' };
+  readonly globalFilterFields: string[] = [
+    'code', 'code_management', 'client_name', 'location_name', 'title_ticket', 'contact',
+    'priority', 'status_name', 'status', 'name_sale_user', 'sales_user', 'created_by'
+  ];
 
   private readonly glpiService = inject(GlpiService);
   private readonly userService = inject(UserService);
@@ -157,6 +166,12 @@ export class TicketsCommercialComponent {
         // Aprobada (5) o ya devuelta (9) no se devuelven; el backend valida el resto
         visible: () => ![this.STATUS_APPROVED, this.STATUS_RETURNED_TECHNICAL].includes(this.selectedTicket?.status_id) && this.user_permissions_signal().includes('DEVOLVER_A_TECNICO'),
         command: () => this.openReturnTechnicalDialog()
+    },
+    {
+      label: 'Asignar asesor',
+      icon: 'pi pi-user-plus',
+      visible: () => this.user_permissions_signal().includes('ASIGNAR_ASESOR_COMERCIAL'),
+      command: () => this.assignCommercialUser()
     },
   ];
 
@@ -419,6 +434,7 @@ export class TicketsCommercialComponent {
 
   applyFilters(): void {
     this.pendingTable?.reset();
+    this.tableSearch['pendingTable'] = '';
     this.fetchPendingTickets();
   }
 

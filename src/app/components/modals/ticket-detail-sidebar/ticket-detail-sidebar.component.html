@@ -201,6 +201,11 @@
                                         (click)="downloadDocument(document)">
                                         <i class="pi" [ngClass]="busyDocumentId === document.id_document ? 'pi-spin pi-spinner' : 'pi-download'"></i>
                                     </button>
+                                    <button type="button" class="icon-button danger" title="Eliminar" aria-label="Eliminar documento"
+                                        [disabled]="busyDocumentId === document.id_document"
+                                        (click)="confirmDeleteDocument(document)">
+                                        <i class="pi pi-trash"></i>
+                                    </button>
                                 </div>
                             </li>
                         }
@@ -273,6 +278,11 @@
                                         (click)="downloadDocument(document)">
                                         <i class="pi" [ngClass]="busyDocumentId === document.id_document ? 'pi-spin pi-spinner' : 'pi-download'"></i>
                                     </button>
+                                    <button type="button" class="icon-button danger" title="Eliminar" aria-label="Eliminar documento"
+                                        [disabled]="busyDocumentId === document.id_document"
+                                        (click)="confirmDeleteDocument(document)">
+                                        <i class="pi pi-trash"></i>
+                                    </button>
                                 </div>
                             </li>
                         }
@@ -305,3 +315,25 @@
         </section>
     }
 </p-sidebar>
+
+<p-dialog [visible]="showDeleteDocument" (visibleChange)="!$event && cancelDeleteDocument()" [modal]="true"
+    [draggable]="false" [resizable]="false" [closable]="false" [closeOnEscape]="!isDeletingDocument"
+    [style]="{ width: 'min(24rem, calc(100vw - 2rem))' }">
+    <ng-template pTemplate="header">
+        <div class="delete-heading">
+            <i class="pi pi-exclamation-circle"></i>
+            <h2>¿Eliminar documento?</h2>
+        </div>
+    </ng-template>
+    <p class="delete-text">
+        Se eliminará el documento <strong>{{ documentToDelete?.document_name }}</strong>. Esta acción no se puede deshacer.
+    </p>
+    <ng-template pTemplate="footer">
+        <div class="dialog-actions justify-content-center">
+            <p-button label="Cancelar" [outlined]="true" styleClass="clear-button" [disabled]="isDeletingDocument"
+                (onClick)="cancelDeleteDocument()"></p-button>
+            <p-button label="Eliminar" icon="pi pi-trash" styleClass="danger-button" [loading]="isDeletingDocument"
+                (onClick)="deleteDocument()"></p-button>
+        </div>
+    </ng-template>
+</p-dialog>

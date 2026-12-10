@@ -104,6 +104,26 @@
                 </div>
             </div>
 
+            @if (technicalChanges.length) {
+                <div class="technical-changes">
+                    <div class="technical-changes-header">
+                        <h4>Cambios del registro técnico</h4>
+                        <span class="count-badge">{{ technicalChanges.length }}</span>
+                    </div>
+                    <!-- <p>Pasan a la proforma al aprobarse el registro técnico. Las líneas que cambian quedan sin revisar.</p> -->
+                    <ul>
+                        @for (change of technicalChanges; track change.id_change) {
+                            <li>
+                                <span class="change-action" [class]="'change-action change-' + (change.action | lowercase)">{{ change.action }}</span>
+                                <span class="change-detail">{{ technicalChangeDetail(change) }}</span>
+                                <span class="change-meta">{{ change.created_by }} · {{ change.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+                                <span class="change-state" [class.applied]="change.applied">{{ change.applied ? 'Aplicado' : 'Pendiente de aprobación' }}</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+
             <div class="items-header">
                 <h4>Ítems</h4>
                 <div class="add-actions" role="group" aria-label="Agregar ítem">

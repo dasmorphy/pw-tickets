@@ -42,7 +42,8 @@ interface ProformaItem {
     // Solo en 'bundle': materiales que componen el ítem
     components?: ProformaItem[];
     material_id: number | null;
-    // Solo en 'new' (ítem o componente): material del registro técnico del que proviene (vincula su pendiente)
+    // Material del registro técnico del que proviene la línea (producto nuevo o del catálogo).
+    // En 'new' vincula su pendiente; el backend lo usa para aplicar los cambios del técnico
     material_tech_ticket_id?: number | null;
     model: string;
     checked_item?: boolean;
@@ -102,12 +103,9 @@ export class RegisterTicketCommercialComponent {
     proformaItems: ProformaItem[] = [];
     // Proforma del ticket en edición, pendiente de aplicar hasta que cargue el catálogo
     private savedQuotation: any = null;
-    // Al editar: materiales del registro técnico y último guardado de la proforma, para
-    // agregar lo que el técnico registró después (ver mergeTechnicalMaterials)
-    private technicalMaterials: any[] | null = null;
-    private savedQuotationUpdatedAt: string | null = null;
-    private savedQuotationApplied = false;
-    private technicalMerged = false;
+    // Cambios del técnico en los materiales (registro devuelto a Técnica); el backend los
+    // aplica a la proforma al volver a aprobar el registro técnico
+    technicalChanges: any[] = [];
     loadingMaterials = false;
     catalogMaterials: any[] = [];
     loadingCatalog = false;
@@ -174,6 +172,9 @@ export class RegisterTicketCommercialComponent {
             this.fetchInspection(inspectionId);
             // Al editar, los ítems salen de la proforma guardada (ver loadTicket)
             this.fetchInspectionMaterials(inspectionId, !this.ticketIdEdit);
+            if (this.ticketIdEdit) {
+                this.fetchTechnicalChanges(inspectionId);
+            }
         }
         this.fetchOrigin();
         this.fetchStatus();
@@ -274,7 +275,6 @@ export class RegisterTicketCommercialComponent {
                 this.setTicketEdit(dataTicket)
                 if (dataTicket?.sale_quotation) {
                     this.savedQuotation = dataTicket.sale_quotation;
-                    this.savedQuotationUpdatedAt = dataTicket.sale_quotation.updated_at ?? null;
                     this.quotationTermsForm.patchValue({
                         delivery_time: dataTicket.sale_quotation.delivery_time ?? null,
                         payment_terms: dataTicket.sale_quotation.payment_terms ?? null,
@@ -319,65 +319,6 @@ export class RegisterTicketCommercialComponent {
         this.proformaItems = (this.savedQuotation.items ?? []).map((item: any) => this.fromSavedItem(item));
         this.refreshItemTechnicalOptions();
         this.savedQuotation = null;
-        this.savedQuotationApplied = true;
-        this.mergeTechnicalMaterials();
-    }
-
-    /**
-     * Al editar una proforma guardada: agrega los materiales que el técnico registró
-     * después de su último guardado (p. ej. tras devolver el registro a Técnica) y avisa
-     * los que quitó o cuya cantidad cambió, sin modificar esas líneas. Corre una sola vez,
-     * cuando ya cargaron la proforma y los materiales (llegan en paralelo).
-     */
-    private mergeTechnicalMaterials(): void {
-        if (this.technicalMerged || !this.savedQuotationApplied || !this.technicalMaterials) {
-            return;
-        }
-        this.technicalMerged = true;
-
-        const lines = this.proformaItems.flatMap(item => item.kind === 'bundle' ? (item.components ?? []) : [item]);
-        const technicalLine = (idMaterial: number) => lines.find(line => line.material_tech_ticket_id === idMaterial);
-        const catalogLines = (materialId: number) => lines.filter(line =>
-            line.kind !== 'new' && line.kind !== 'labor' && line.material_id === materialId);
-        const savedAt = this.savedQuotationUpdatedAt ? new Date(this.savedQuotationUpdatedAt).getTime() : null;
-        const isAfterSave = (material: any) => savedAt === null
-            || (material?.created_at != null && new Date(material.created_at).getTime() > savedAt);
-
-        const added: ProformaItem[] = [];
-        const warnings: string[] = [];
-        for (const material of this.technicalMaterials) {
-            const name = material?.equipment?.product || this.technicalDescription(material) || 'Material';
-            const quantity = material?.quantity ?? null;
-            const matches = material?.equipment
-                ? catalogLines(material.material_id)
-                : [technicalLine(material.id_material)].filter((line): line is ProformaItem => !!line);
-
-            if (!matches.length) {
-                if (isAfterSave(material)) {
-                    added.push(this.toProformaItem(material));
-                }
-            } else if (matches.length === 1 && quantity != null && matches[0].quantity !== quantity) {
-                warnings.push(`"${name}": el técnico registró ${quantity} y la proforma tiene ${matches[0].quantity}`);
-            }
-        }
-
-        // Productos nuevos de la proforma vinculados a un material que el técnico ya no tiene
-        const technicalIds = new Set(this.technicalMaterials.map(material => material.id_material));
-        lines
-            .filter(line => line.material_tech_ticket_id && !technicalIds.has(line.material_tech_ticket_id))
-            .forEach(line => warnings.push(`"${line.description || 'Material'}" ya no está en el registro técnico`));
-
-        if (added.length) {
-            this.proformaItems.push(...added);
-            this.refreshItemTechnicalOptions();
-            this.utilsService.onWarn(
-                `Se agregaron ${added.length} material(es) del registro técnico a la proforma; revise cantidades y precios antes de guardar.`,
-                10000
-            );
-        }
-        if (warnings.length) {
-            this.utilsService.onWarn(`Diferencias con el registro técnico: ${warnings.join('; ')}.`, 15000);
-        }
     }
 
     private fromSavedItem(saved: any): ProformaItem {
@@ -412,6 +353,7 @@ export class RegisterTicketCommercialComponent {
         return {
             kind,
             material_id: saved.material_id ?? null,
+            material_tech_ticket_id: saved.material_tech_ticket_id ?? null,
             model: equipment?.model ?? '',
             description: equipment?.product ?? '',
             quantity: saved.quantity ?? null,
@@ -483,12 +425,34 @@ export class RegisterTicketCommercialComponent {
         })
     }
 
+    fetchTechnicalChanges(inspectionId: number) {
+        this.glpiService.getTechnicalMaterialChanges(inspectionId).subscribe({
+            next: (data: any) => this.technicalChanges = data?.data ?? [],
+            error: (error: any) => console.log(error),
+        });
+    }
+
+    technicalChangeDetail(change: any): string {
+        const describe = (description: string | null, quantity: number | null) =>
+            `${description || 'Material'} (cantidad ${quantity ?? '—'})`;
+        switch (change?.action) {
+            case 'Agregado':
+                return `Agregó ${describe(change.description, change.quantity)}`;
+            case 'Eliminado':
+                return `Quitó ${describe(change.previous_description, change.previous_quantity)}`;
+            default:
+                return change.previous_material_id !== change.material_id
+                    || change.previous_description !== change.description
+                    ? `Cambió ${describe(change.previous_description, change.previous_quantity)} por ${describe(change.description, change.quantity)}`
+                    : `Cambió la cantidad de ${change.description || 'Material'} de ${change.previous_quantity} a ${change.quantity}`;
+        }
+    }
+
     fetchInspectionMaterials(inspectionId: number, buildItems = true) {
         this.loadingMaterials = buildItems;
         this.glpiService.getInspectionMaterials(inspectionId).subscribe({
             next: (data: any) => {
                 const materials = data?.data ?? [];
-                this.technicalMaterials = materials;
                 this.technicalNewProducts = materials
                     .filter((material: any) => !material?.equipment && material?.id_material)
                     .map((material: any) => ({
@@ -501,9 +465,6 @@ export class RegisterTicketCommercialComponent {
                 }
                 this.refreshItemTechnicalOptions();
                 this.loadingMaterials = false;
-                if (!buildItems) {
-                    this.mergeTechnicalMaterials();
-                }
             },
             error: (error: any) => {
                 console.log(error);
@@ -552,6 +513,7 @@ export class RegisterTicketCommercialComponent {
         return {
             kind: 'catalog',
             material_id: material.material_id,
+            material_tech_ticket_id: material?.id_material ?? null,
             ...this.pricesFromEquipment(equipment),
             quantity: material?.quantity ?? null,
         };
@@ -790,6 +752,10 @@ export class RegisterTicketCommercialComponent {
     onSelectCatalogMaterial(item: ProformaItem, materialId: number | null) {
         const equipment = this.catalogMaterials.find(material => material.id_equipment === materialId);
         Object.assign(item, {
+            // Otro producto ya no es el material del técnico
+            material_tech_ticket_id: equipment?.id_equipment === item.material_id
+                ? item.material_tech_ticket_id ?? null
+                : null,
             material_id: equipment?.id_equipment ?? null,
             ...this.pricesFromEquipment(equipment),
         });
@@ -867,7 +833,9 @@ export class RegisterTicketCommercialComponent {
                     is_bundle: item.kind === 'bundle',
                     is_labor: item.kind === 'labor',
                     is_new: item.kind === 'new',
-                    material_tech_ticket_id: item.kind === 'new' ? item.material_tech_ticket_id ?? null : null,
+                    material_tech_ticket_id: item.kind === 'labor' || item.kind === 'bundle'
+                        ? null
+                        : item.material_tech_ticket_id ?? null,
                     // Sin material_id no hay catálogo de donde recuperar modelo y descripción
                     ...(item.kind === 'new' || item.kind === 'labor'
                         ? { model: item.model?.trim() || null, description: item.description.trim() }
@@ -875,11 +843,11 @@ export class RegisterTicketCommercialComponent {
                     components: item.components?.map(component => ({
                         material_id: component.kind === 'new' ? null : component.material_id,
                         is_new: component.kind === 'new',
+                        material_tech_ticket_id: component.material_tech_ticket_id ?? null,
                         ...(component.kind === 'new'
                             ? {
                                 model: component.model?.trim() || null,
                                 description: component.description.trim(),
-                                material_tech_ticket_id: component.material_tech_ticket_id ?? null,
                             }
                             : {}),
                         quantity: component.quantity,

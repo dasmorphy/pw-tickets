@@ -339,3 +339,38 @@
     align-items: flex-start
     flex-direction: column
     gap: .2rem
+
+.table-toolbar
+  display: flex
+  align-items: center
+  gap: .5rem
+
+.table-search
+  width: min(24rem, 100%)
+
+  input
+    width: 100%
+    height: 2.5rem
+    border: 1px solid #e0e7f0
+    border-radius: .65rem
+    font-size: .85rem
+
+    &:focus
+      border-color: #0b326b
+      box-shadow: none
+
+  .pi-search
+    color: #64738b
+
+:host::ng-deep .requests-table
+  .p-datatable-header
+    padding: .75rem 1rem
+    background: #fff
+    border-width: 0 0 1px
+
+  .p-sortable-column
+    white-space: nowrap
+
+  .p-sortable-column .p-sortable-column-icon
+    font-size: .7rem
+    margin-left: .35rem

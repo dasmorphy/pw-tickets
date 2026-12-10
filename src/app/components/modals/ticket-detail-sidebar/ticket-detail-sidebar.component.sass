@@ -353,6 +353,57 @@
     color: #a3aebe
     cursor: wait
 
+  &.danger
+    color: #d6362f
+
+    &:hover:not(:disabled)
+      background: #fdecea
+
+.delete-heading
+  display: flex
+  width: 100%
+  flex-direction: column
+  align-items: center
+  gap: .6rem
+
+  i
+    color: #eb6506
+    font-size: 2.4rem
+
+  h2
+    margin: 0
+    color: #10213e
+    font-size: 1.05rem
+
+.delete-text
+  margin: 0
+  color: #6f7d95
+  font-size: .8rem
+  text-align: center
+
+.dialog-actions
+  display: flex
+  justify-content: flex-end
+  gap: .65rem
+
+:host ::ng-deep
+  .dialog-actions .p-button
+    height: 2.55rem
+    padding: 0 1rem
+    border-radius: .45rem
+    box-shadow: none
+    font-size: .76rem
+    font-weight: 600
+
+    &.clear-button
+      border-color: #d7e0ec
+      background: #fff
+      color: #50617c
+
+    &.danger-button
+      border-color: #d6362f
+      background: #d6362f
+
 :host ::ng-deep
   .ticket-detail-sidebar
     width: 32rem
