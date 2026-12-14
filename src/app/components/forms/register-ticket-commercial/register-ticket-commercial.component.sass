@@ -1201,3 +1201,203 @@
 
   &.applied
     color: #29964d
+
+// ---- Agrupar ítems de la proforma en materiales varios ----
+
+.add-divider
+  width: 1px
+  height: 1.4rem
+  margin: 0 .15rem
+  background: #dfe6ef
+
+.group-toolbar
+  display: flex
+  flex: 1
+  flex-wrap: wrap
+  align-items: center
+  justify-content: space-between
+  gap: .75rem
+  max-width: 44rem
+  padding: .45rem .5rem .45rem .6rem
+  border: 1px solid #d9dcfb
+  border-radius: .6rem
+  background: #f6f7ff
+  animation: group-toolbar-in .18s ease-out
+
+.group-status
+  display: flex
+  align-items: center
+  gap: .6rem
+  min-width: 0
+
+  strong
+    display: block
+    color: #24285e
+    font-size: .74rem
+
+  small
+    display: block
+    margin-top: .1rem
+    color: #6a6f9c
+    font-size: .64rem
+
+.group-icon
+  display: inline-flex
+  flex: 0 0 2rem
+  align-items: center
+  justify-content: center
+  width: 2rem
+  height: 2rem
+  border-radius: .5rem
+  background: #4b4fc4
+  color: #fff
+
+  i
+    font-size: .8rem
+
+.group-total
+  color: #4b4fc4
+  font-variant-numeric: tabular-nums
+
+.group-actions
+  display: flex
+  align-items: center
+  gap: .35rem
+
+.items-table
+  .col-select
+    width: 2.6rem
+    text-align: center
+
+  td.col-select
+    padding-top: .85rem
+    cursor: pointer
+
+  &.group-mode tbody tr
+    transition: background-color .15s ease
+
+  tr.group-selected td
+    background: #f3f4ff
+
+    &:first-child
+      box-shadow: inset 3px 0 0 #4b4fc4
+
+  tr.group-blocked
+    td:not(.col-select)
+      opacity: .5
+
+    td.col-select
+      cursor: not-allowed
+
+  tr.just-grouped td
+    animation: just-grouped 2.6s ease-out
+
+.group-blocked-icon
+  color: #a3aebe
+  font-size: .8rem
+
+.group-notice
+  display: flex
+  align-items: flex-start
+  gap: .6rem
+  margin-bottom: 1rem
+  padding: .7rem .85rem
+  border: 1px solid #d9dcfb
+  border-radius: .55rem
+  background: #f6f7ff
+
+  i
+    margin-top: .1rem
+    color: #4b4fc4
+    font-size: .85rem
+
+  p
+    margin: 0
+    color: #3d4270
+    font-size: .7rem
+    line-height: 1.5
+
+.from-proforma-badge
+  display: inline-flex
+  align-items: center
+  gap: .3rem
+  margin-top: .3rem
+  margin-left: .3rem
+  padding: .1rem .45rem
+  border-radius: 1rem
+  background: #eef0ff
+  color: #4b4fc4
+  font-size: .6rem
+  font-weight: 600
+
+  i
+    font-size: .55rem
+
+@keyframes group-toolbar-in
+  from
+    opacity: 0
+    transform: translateY(-4px)
+  to
+    opacity: 1
+    transform: none
+
+@keyframes just-grouped
+  0%, 35%
+    background: #e4e6ff
+  100%
+    background: transparent
+
+@media (prefers-reduced-motion: reduce)
+  .group-toolbar, .items-table tr.just-grouped td
+    animation: none
+
+@media screen and (max-width: 620px)
+  .add-divider
+    display: none
+
+  .group-toolbar
+    max-width: none
+
+  .group-actions
+    width: 100%
+    justify-content: flex-end
+
+:host ::ng-deep
+  .group-start
+    height: 2.1rem
+    padding: 0 .6rem
+    color: #4b4fc4
+    font-size: .72rem
+    font-weight: 600
+
+    &:enabled:hover
+      background: #eef0ff
+      color: #3b3fae
+
+  .group-cancel
+    height: 2.1rem
+    color: #5b6185
+    font-size: .72rem
+
+  .add-button.group-confirm
+    border-color: #4b4fc4
+    background: #4b4fc4
+
+    &:enabled:hover
+      border-color: #3b3fae
+      background: #3b3fae
+
+    &:disabled
+      border-color: #b9bbe6
+      background: #b9bbe6
+      opacity: 1
+
+.bundle-edit.bundle-ungroup
+  color: #4b4fc4
+
+  &:hover:not(:disabled)
+    background: #eef0ff
+
+  &:disabled
+    color: #a3aebe
+    cursor: not-allowed

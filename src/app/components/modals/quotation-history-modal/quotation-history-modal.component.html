@@ -1,0 +1,66 @@
+<p-dialog [visible]="!!quotation" (visibleChange)="!$event && close()" [modal]="true" [draggable]="false"
+    [resizable]="false" [closable]="false" [style]="{ width: 'min(42rem, calc(100vw - 2rem))' }"
+    styleClass="quotation-history-dialog">
+    <ng-template pTemplate="header">
+        <div class="dialog-header">
+            <div class="header-text">
+                <h2>Historial de proforma</h2>
+                <p>{{ quotation?.code }}{{ quotation?.code ? ' · ' : '' }}Una versión por cada guardado con cambios</p>
+            </div>
+        </div>
+    </ng-template>
+
+    @if (loading) {
+        <div class="loading-state">
+            <p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4"></p-progressSpinner>
+        </div>
+    } @else if (versions.length) {
+        <div class="history-scroll">
+            <p-timeline [value]="versions" align="left" styleClass="quotation-timeline">
+                <ng-template pTemplate="marker" let-version>
+                    <span class="timeline-marker" [class.latest]="isLatest(version)">
+                        {{ version.version_number }}
+                    </span>
+                </ng-template>
+                <ng-template pTemplate="content" let-version>
+                    <article class="version-card" [class.latest]="isLatest(version)">
+                        <div class="version-meta">
+                            <div class="version-title">
+                                <strong>Versión {{ version.version_number }}</strong>
+                                @if (isLatest(version)) {
+                                    <span class="latest-tag">Actual</span>
+                                }
+                            </div>
+                            <span class="version-date">{{ version.created_at | date:'dd/MM/yyyy HH:mm':'UTC' }}</span>
+                        </div>
+                        <div class="version-details">
+                            <span><i class="pi pi-user"></i>{{ version.created_by || 'Usuario no identificado' }}</span>
+                            <span><i class="pi pi-list"></i>{{ version.items_count ?? 0 }} ítem(s)</span>
+                            <span class="version-total"><i class="pi pi-dollar"></i>{{ (version.total ?? 0) | number:'1.2-2' }}</span>
+                        </div>
+                        <div class="version-actions">
+                            <p-button label="Ver" icon="pi pi-eye" [outlined]="true" size="small" styleClass="text-sm"
+                                [loading]="busyKey === version.version_number + '-view'" [disabled]="!!busyKey"
+                                (onClick)="viewPdf(version)"></p-button>
+                            <p-button label="Descargar" icon="pi pi-download" size="small" styleClass="text-sm"
+                                [loading]="busyKey === version.version_number + '-download'" [disabled]="!!busyKey"
+                                (onClick)="downloadPdf(version)"></p-button>
+                        </div>
+                    </article>
+                </ng-template>
+            </p-timeline>
+        </div>
+    } @else {
+        <div class="empty-state">
+            <span><i class="pi pi-file-pdf"></i></span>
+            <strong>Aún no hay versiones</strong>
+            <p>Las versiones se registran cada vez que se guarda la proforma con cambios.</p>
+        </div>
+    }
+
+    <ng-template pTemplate="footer">
+        <div class="flex w-full justify-content-center">
+            <button pButton type="button" (click)="close()">Cerrar</button>
+        </div>
+    </ng-template>
+</p-dialog>

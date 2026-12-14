@@ -21,6 +21,7 @@ import { ToastModule } from 'primeng/toast';
 import { UserService } from 'src/app/services/user.service';
 import { TicketDetailSidebarComponent, TicketDetailType } from 'src/app/components/modals/ticket-detail-sidebar/ticket-detail-sidebar.component';
 import { AuthService } from 'src/app/services/auth.service';
+import { QuotationHistoryModalComponent, QuotationHistoryTarget } from 'src/app/components/modals/quotation-history-modal/quotation-history-modal.component';
 
 interface CommercialTicket {
   id: number | string;
@@ -66,7 +67,8 @@ interface CommercialFollowup {
     SplitButtonModule,
     ProgressSpinnerModule,
     ToastModule,
-    TicketDetailSidebarComponent
+    TicketDetailSidebarComponent,
+    QuotationHistoryModalComponent
   ],
   templateUrl: './tickets-commercial.component.html',
   styleUrls: ['./tickets-commercial.component.sass']
@@ -159,6 +161,13 @@ export class TicketsCommercialComponent {
         // Solo una gestión pendiente (status_id 7) se puede editar; el backend también lo valida
         visible: () => this.selectedTicket?.status_id === 7 || this.selectedTicket?.status_id === 8,
         command: () => this.routeRegister()
+    },
+    {
+        label: 'Historial de proforma',
+        icon: 'pi pi-file-pdf',
+        // Solo si el registro ya tiene proforma guardada
+        visible: () => !!this.selectedTicket?.sale_quotation?.id_quote,
+        command: () => this.openQuotationHistory()
     },
     {
         label: 'Devolver a Técnica',
@@ -472,6 +481,15 @@ export class TicketsCommercialComponent {
 
   optionsTicket(ticket: any) {
     this.selectedTicket = ticket
+  }
+
+  // Proforma cuyo historial de versiones se muestra en el modal (null = cerrado)
+  quotationHistory: QuotationHistoryTarget | null = null;
+
+  openQuotationHistory(): void {
+    const idQuote = this.selectedTicket?.sale_quotation?.id_quote;
+    if (!idQuote) return;
+    this.quotationHistory = { id_quote: idQuote, code: this.selectedTicket?.code_management };
   }
 
   openRegisterFollowupDialog(): void {

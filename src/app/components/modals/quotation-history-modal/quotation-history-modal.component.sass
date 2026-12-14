@@ -1,0 +1,217 @@
+$navy: #092f68
+$text: #14233f
+$muted: #65748d
+$line: #dbe5f1
+$accent: #3a79bd
+
+:host ::ng-deep
+  .quotation-history-dialog
+    .p-dialog-header
+      padding: 1.2rem 1.35rem .4rem
+      border: 0
+
+    .p-dialog-content
+      padding-bottom: 0 !important
+
+  // Línea de tiempo a la izquierda: sin columna "opposite"
+  .quotation-timeline
+    .p-timeline-event-opposite
+      display: none
+
+    .p-timeline-event-content
+      padding: 0 0 1.1rem .75rem
+
+    .p-timeline-event-connector
+      width: 1px
+      background: $line
+
+.dialog-header
+  display: flex
+  align-items: flex-start
+  gap: .85rem
+  width: 100%
+
+.header-icon
+  display: inline-flex
+  flex: 0 0 2.6rem
+  align-items: center
+  justify-content: center
+  width: 2.6rem
+  height: 2.6rem
+  border-radius: .65rem
+  background: linear-gradient(145deg, #0862ca, #063d8f)
+  color: #fff
+
+  i
+    font-size: 1.1rem
+
+.header-text
+  flex: 1
+  min-width: 0
+
+  h2
+    margin: .15rem 0 0
+    color: #10213e
+    font-size: 1.1rem
+
+  p
+    overflow: hidden
+    margin: .2rem 0 0
+    color: #4f5f78
+    font-size: .74rem
+    text-overflow: ellipsis
+    white-space: nowrap
+
+.close-button
+  display: inline-flex
+  flex: 0 0 2rem
+  align-items: center
+  justify-content: center
+  width: 2rem
+  height: 2rem
+  border: 0
+  border-radius: 50%
+  background: transparent
+  color: $muted
+  cursor: pointer
+
+  &:hover
+    background: #eef2f7
+    color: $text
+
+  &:focus-visible
+    outline: 2px solid #7890ae
+    outline-offset: 1px
+
+.history-scroll
+  max-height: min(58vh, 34rem)
+  overflow-y: auto
+  padding: .6rem .15rem .15rem 0
+
+.timeline-marker
+  z-index: 1
+  display: grid
+  width: 1.75rem
+  height: 1.75rem
+  place-items: center
+  border: 3px solid #e8f1fd
+  border-radius: 50%
+  background: #9fb6d3
+  color: #fff
+  font-size: .66rem
+  font-weight: 700
+
+  &.latest
+    background: $accent
+
+.version-card
+  padding: .75rem .85rem
+  border: 1px solid #e2e9f2
+  border-radius: .7rem
+  background: #fff
+
+  &.latest
+    border-color: #b9d1ee
+    box-shadow: 0 2px 8px rgba(9, 47, 104, .06)
+
+.version-meta
+  display: flex
+  align-items: baseline
+  justify-content: space-between
+  gap: .75rem
+
+.version-title
+  display: flex
+  align-items: center
+  gap: .5rem
+
+  strong
+    color: #274d7e
+    font-size: .82rem
+
+.latest-tag
+  padding: .1rem .45rem
+  border-radius: 1rem
+  background: #e6f0fb
+  color: $accent
+  font-size: .64rem
+  font-weight: 700
+  text-transform: uppercase
+
+.version-date
+  color: #77859a
+  font-size: .72rem
+  white-space: nowrap
+
+.version-details
+  display: flex
+  flex-wrap: wrap
+  gap: .35rem 1rem
+  margin-top: .45rem
+  color: #53627a
+  font-size: .76rem
+
+  span
+    display: inline-flex
+    align-items: center
+    gap: .3rem
+
+  i
+    color: #8a99ae
+    font-size: .72rem
+
+.version-total
+  color: $navy
+  font-weight: 700
+
+.version-actions
+  display: flex
+  flex-wrap: wrap
+  justify-content: flex-end
+  gap: .5rem
+  margin-top: .65rem
+
+.loading-state
+  display: grid
+  place-items: center
+  padding: 2.5rem 0
+
+.empty-state
+  display: grid
+  justify-items: center
+  padding: 2.3rem 1.5rem
+  text-align: center
+
+  > span
+    display: grid
+    width: 3.4rem
+    height: 3.4rem
+    margin-bottom: .85rem
+    place-items: center
+    border-radius: 50%
+    background: #eef4fb
+    color: #4b82bd
+    font-size: 1.25rem
+
+  strong
+    color: #264269
+    font-size: .9rem
+
+  p
+    max-width: 18rem
+    margin: .4rem 0 0
+    color: #78869b
+    font-size: .78rem
+    line-height: 1.4
+
+@media screen and (max-width: 700px)
+  .version-meta
+    align-items: flex-start
+    flex-direction: column
+    gap: .2rem
+
+  .version-actions
+    justify-content: stretch
+
+    p-button
+      flex: 1

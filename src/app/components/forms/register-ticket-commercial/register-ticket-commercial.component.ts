@@ -47,6 +47,9 @@ interface ProformaItem {
     material_tech_ticket_id?: number | null;
     model: string;
     checked_item?: boolean;
+    // Solo en 'bundle' creado con "Agrupar ítems" (no se guarda): ítems originales y su
+    // posición en la proforma antes de agrupar, para poder desagrupar
+    groupedFrom?: { item: ProformaItem; index: number }[];
     description: string;
     quantity: number | null;
     base_price: number | null;
@@ -122,6 +125,18 @@ export class RegisterTicketCommercialComponent {
     bundleDialogVisible = false;
     bundleDraft: ProformaItem[] = [];
     private bundleEditIndex: number | null = null;
+
+    // Modo "Agrupar ítems": se eligen ítems de la proforma para convertirlos en materiales varios.
+    // La selección no se guarda (no es checked_item)
+    groupMode = false;
+    groupSelection = new Set<ProformaItem>();
+    // Al agrupar: componente del borrador → ítem de la proforma del que salió. Solo se quitan
+    // de la proforma los que siguen en el borrador al confirmar
+    private groupSources = new Map<ProformaItem, ProformaItem>();
+    // Ítem recién creado, se resalta unos segundos
+    highlightedItems = new Set<ProformaItem>();
+    private highlightTimer: any = null;
+    readonly minGroupItems = 2;
 
     user_session: any;
     documents: File[] = [];
@@ -596,7 +611,137 @@ export class RegisterTicketCommercialComponent {
         return this.bundleDescription(this.bundleDraft);
     }
 
+    // ---- Agrupar ítems de la proforma en materiales varios ----
+
+    /** Motivo por el que un ítem no se puede agrupar, o null si se puede. */
+    groupBlockReason(item: ProformaItem): string | null {
+        if (item.kind === 'labor') return 'La mano de obra no se puede agrupar';
+        if (item.kind === 'bundle') return 'Ya es un ítem de materiales varios';
+        if (item.kind === 'added' && !item.material_id) return 'Seleccione primero el material';
+        return null;
+    }
+
+    get groupableItems(): ProformaItem[] {
+        return this.proformaItems.filter(item => !this.groupBlockReason(item));
+    }
+
+    get groupSelectedCount(): number {
+        return this.groupSelection.size;
+    }
+
+    get groupSelectedTotal(): number {
+        let total = 0;
+        this.groupSelection.forEach(item => total += this.itemTotal(item));
+        return this.round(total);
+    }
+
+    get allGroupableSelected(): boolean {
+        const groupable = this.groupableItems;
+        return groupable.length > 0 && groupable.every(item => this.groupSelection.has(item));
+    }
+
+    get canGroupSelection(): boolean {
+        return this.groupSelection.size >= this.minGroupItems;
+    }
+
+    startGroupMode() {
+        if (this.groupableItems.length < this.minGroupItems) {
+            this.utilsService.onWarn(`Necesita al menos ${this.minGroupItems} materiales en la proforma para agruparlos.`);
+            return;
+        }
+        this.groupSelection = new Set();
+        this.groupMode = true;
+    }
+
+    cancelGroupMode() {
+        this.groupMode = false;
+        this.groupSelection = new Set();
+    }
+
+    isGroupSelected(item: ProformaItem): boolean {
+        return this.groupSelection.has(item);
+    }
+
+    toggleGroupItem(item: ProformaItem, selected?: boolean) {
+        if (!this.groupMode || this.groupBlockReason(item)) return;
+        const next = new Set(this.groupSelection);
+        const select = selected ?? !next.has(item);
+        select ? next.add(item) : next.delete(item);
+        this.groupSelection = next;
+    }
+
+    toggleAllGroupable(selected: boolean) {
+        this.groupSelection = new Set(selected ? this.groupableItems : []);
+    }
+
+    /** Abre el modal de materiales varios con los ítems seleccionados, conservando sus precios. */
+    groupSelectedItems() {
+        if (!this.canGroupSelection) {
+            this.utilsService.onWarn(`Seleccione al menos ${this.minGroupItems} materiales para agruparlos.`);
+            return;
+        }
+        // Mismo orden en que aparecen en la proforma
+        const selected = this.proformaItems.filter(item => this.groupSelection.has(item));
+        this.groupSources = new Map();
+        this.bundleEditIndex = null;
+        this.bundleDraft = selected.map(item => {
+            // Dentro de materiales varios un material del técnico con catálogo se cotiza como 'added'
+            const component: ProformaItem = {
+                ...item,
+                kind: item.kind === 'new' ? 'new' : 'added',
+                components: undefined,
+                checked_item: undefined,
+            };
+            this.groupSources.set(component, item);
+            return component;
+        });
+        this.refreshTechnicalOptions();
+        this.bundleDialogVisible = true;
+    }
+
+    /** El borrador del modal viene de "Agrupar ítems". */
+    get isGroupingBundle(): boolean {
+        return this.groupSources.size > 0;
+    }
+
+    /** Componente del borrador que salió de un ítem de la proforma. */
+    isGroupedComponent(component: ProformaItem): boolean {
+        return this.groupSources.has(component);
+    }
+
+    private highlightItems(items: ProformaItem[]) {
+        clearTimeout(this.highlightTimer);
+        this.highlightedItems = new Set(items);
+        this.highlightTimer = setTimeout(() => this.highlightedItems = new Set(), 2600);
+    }
+
+    isHighlighted(item: ProformaItem): boolean {
+        return this.highlightedItems.has(item);
+    }
+
+    canUngroup(item: ProformaItem): boolean {
+        return item.kind === 'bundle' && !!item.groupedFrom?.length;
+    }
+
+    /**
+     * Deshace una agrupación: quita el ítem de materiales varios y devuelve los ítems
+     * originales, tal como estaban antes de agrupar, a sus posiciones originales.
+     */
+    ungroupBundle(index: number) {
+        const bundle = this.proformaItems[index];
+        if (!bundle || !this.canUngroup(bundle)) return;
+
+        const items = this.proformaItems.filter((_, i) => i !== index);
+        const originals = [...bundle.groupedFrom!].sort((a, b) => a.index - b.index);
+        originals.forEach(({ item, index: original }) => items.splice(Math.min(original, items.length), 0, item));
+        this.proformaItems = items;
+        this.refreshItemTechnicalOptions();
+        this.highlightItems(originals.map(({ item }) => item));
+        this.utilsService.onSuccess(`Se restauraron ${originals.length} ítems de la proforma.`, 3500, 'Ítems desagrupados');
+    }
+
     openBundleDialog(index: number | null = null) {
+        this.groupSources = new Map();
         this.bundleEditIndex = index;
         const components = index != null ? this.proformaItems[index]?.components ?? [] : [];
         this.bundleDraft = components.length
@@ -613,6 +758,8 @@ export class RegisterTicketCommercialComponent {
     onBundleDialogHide() {
         this.bundleDraft = [];
         this.bundleEditIndex = null;
+        // Si se canceló la agrupación, se vuelve a la selección para ajustarla
+        this.groupSources = new Map();
     }
 
     addBundleMaterial(kind: 'added' | 'new' = 'added') {
@@ -668,9 +815,29 @@ export class RegisterTicketCommercialComponent {
         }
 
         const bundle = this.buildBundleItem(this.bundleDraft.map(component => ({ ...component })));
+        let groupedCount = 0;
         if (this.bundleEditIndex != null) {
             bundle.checked_item = this.proformaItems[this.bundleEditIndex].checked_item;
+            // Al editarlo se conserva la opción de desagrupar
+            bundle.groupedFrom = this.proformaItems[this.bundleEditIndex].groupedFrom;
             this.proformaItems[this.bundleEditIndex] = bundle;
+        } else if (this.isGroupingBundle) {
+            // Se quitan los ítems agrupados que siguen en el borrador; el nuevo ítem queda
+            // en la posición del primero de ellos
+            const grouped = new Set(this.bundleDraft
+                .map(component => this.groupSources.get(component))
+                .filter((item): item is ProformaItem => !!item));
+            groupedCount = grouped.size;
+            bundle.groupedFrom = this.proformaItems
+                .map((item, index) => ({ item, index }))
+                .filter(({ item }) => grouped.has(item));
+            const firstIndex = this.proformaItems.findIndex(item => grouped.has(item));
+            const remaining = this.proformaItems.filter(item => !grouped.has(item));
+            const insertAt = firstIndex < 0
+                ? remaining.length
+                : this.proformaItems.slice(0, firstIndex).filter(item => !grouped.has(item)).length;
+            remaining.splice(insertAt, 0, bundle);
+            this.proformaItems = remaining;
         } else {
             this.proformaItems.push(bundle);
         }
@@ -679,6 +846,15 @@ export class RegisterTicketCommercialComponent {
         this.proformaItems = this.proformaItems.filter(item =>
             !(item.kind === 'new' && item.material_tech_ticket_id && moved.has(item.material_tech_ticket_id)));
         this.refreshItemTechnicalOptions();
+        if (groupedCount) {
+            this.cancelGroupMode();
+            this.highlightItems([bundle]);
+            this.utilsService.onSuccess(`Se agruparon ${groupedCount} ítems en materiales varios.`, 3500, 'Ítems agrupados');
+        } else if (this.groupMode) {
+            // Agrupación confirmada sin ninguno de los seleccionados (se quitaron todos del modal)
+            this.cancelGroupMode();
+            this.highlightItems([bundle]);
+        }
         this.closeBundleDialog();
     }
 
@@ -762,7 +938,10 @@ export class RegisterTicketCommercialComponent {
     }
 
     removeProformaItem(index: number) {
-        this.proformaItems.splice(index, 1);
+        const [removed] = this.proformaItems.splice(index, 1);
+        if (removed && this.groupSelection.has(removed)) {
+            this.toggleGroupItem(removed, false);
+        }
         // Si era un producto del técnico (o unos materiales varios con alguno), vuelve a estar disponible
         this.refreshItemTechnicalOptions();
     }

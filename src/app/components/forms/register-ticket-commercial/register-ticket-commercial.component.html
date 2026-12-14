@@ -126,7 +126,43 @@
 
             <div class="items-header">
                 <h4>Ítems</h4>
+                @if (groupMode) {
+                <div class="group-toolbar" role="toolbar" aria-label="Agrupar ítems en materiales varios">
+                    <div class="group-status" aria-live="polite">
+                        <span class="group-icon"><i class="pi pi-th-large"></i></span>
+                        <div>
+                            <strong>
+                                {{ groupSelectedCount }} {{ groupSelectedCount === 1 ? 'ítem seleccionado' : 'ítems seleccionados' }}
+                                @if (groupSelectedCount) {
+                                    <span class="group-total">· {{ groupSelectedTotal | currency: 'USD' }}</span>
+                                }
+                            </strong>
+                            <small>
+                                @if (canGroupSelection) {
+                                    Se reemplazarán por un ítem de materiales varios
+                                } @else {
+                                    Seleccione al menos {{ minGroupItems }} materiales para agruparlos
+                                }
+                            </small>
+                        </div>
+                    </div>
+                    <div class="group-actions">
+                        <p-button type="button" label="Cancelar" [text]="true" styleClass="group-cancel"
+                            (click)="cancelGroupMode()"></p-button>
+                        <p-button type="button" icon="pi pi-objects-column" styleClass="add-button group-confirm"
+                            [label]="canGroupSelection ? 'Agrupar ' + groupSelectedCount + ' ítems' : 'Agrupar'"
+                            [disabled]="!canGroupSelection" (click)="groupSelectedItems()"></p-button>
+                    </div>
+                </div>
+                } @else {
                 <div class="add-actions" role="group" aria-label="Agregar ítem">
+                    <p-button type="button" label="Agrupar ítems" icon="pi pi-objects-column" [text]="true"
+                        styleClass="group-start" [disabled]="groupableItems.length < minGroupItems"
+                        [pTooltip]="groupableItems.length < minGroupItems
+                            ? 'Necesita al menos ' + minGroupItems + ' materiales para agruparlos'
+                            : 'Seleccione materiales de la proforma y conviértalos en un ítem de materiales varios'"
+                        tooltipPosition="top" (click)="startGroupMode()"></p-button>
+                    <span class="add-divider" aria-hidden="true"></span>
                     <span class="add-label">Agregar:</span>
                     <p-button type="button" label="Material existente" icon="pi pi-box" [outlined]="true"
                         styleClass="add-button add-existing" pTooltip="Elegir un material del catálogo" tooltipPosition="top"
@@ -156,13 +192,23 @@
                         styleClass="add-button add-existing" pTooltip="Servicio de mano de obra (cantidad 1)"
                         tooltipPosition="top" (click)="addProformaItem('labor')"></p-button>
                 </div>
+                }
             </div>
 
             <div class="items-scroll">
-                <table class="items-table">
+                <table class="items-table" [class.group-mode]="groupMode">
                     <thead>
                         <tr>
-                            <th class="col-item"></th>
+                            @if (groupMode) {
+                                <th class="col-select">
+                                    <p-checkbox [binary]="true" [ngModel]="allGroupableSelected"
+                                        [ngModelOptions]="{standalone: true}" (onChange)="toggleAllGroupable($event.checked)"
+                                        inputId="group_select_all" ariaLabel="Seleccionar todos los materiales agrupables"
+                                        pTooltip="Seleccionar todos los que se pueden agrupar" tooltipPosition="top"></p-checkbox>
+                                </th>
+                            } @else {
+                                <th class="col-item"></th>
+                            }
                             <th class="col-item">Ítem</th>
                             <th class="col-model">Modelo</th>
                             <th>Descripción</th>
@@ -176,12 +222,30 @@
                     </thead>
                     <tbody>
                         @for (item of proformaItems; track item; let i = $index) {
-                            <tr>
+                            <tr [class.group-selected]="groupMode && isGroupSelected(item)"
+                                [class.group-blocked]="groupMode && !!groupBlockReason(item)"
+                                [class.just-grouped]="isHighlighted(item)">
+                                @if (groupMode) {
+                                    <td class="col-select" (click)="toggleGroupItem(item)"
+                                        [pTooltip]="groupBlockReason(item) ?? ''" [tooltipDisabled]="!groupBlockReason(item)" tooltipPosition="right">
+                                        @if (groupBlockReason(item)) {
+                                            <i class="pi pi-ban group-blocked-icon"
+                                                [attr.aria-label]="groupBlockReason(item)"></i>
+                                        } @else {
+                                            <p-checkbox [binary]="true" [ngModel]="isGroupSelected(item)"
+                                                [ngModelOptions]="{standalone: true}" (click)="$event.stopPropagation()"
+                                                (onChange)="toggleGroupItem(item, $event.checked)"
+                                                [inputId]="'group_item_' + i"
+                                                [ariaLabel]="'Seleccionar ítem ' + (i + 1) + ' para agrupar'"></p-checkbox>
+                                        }
+                                    </td>
+                                } @else {
                                 <td>
                                     <p-checkbox [(ngModel)]="item.checked_item" [ngModelOptions]="{standalone: true}"
                                         [binary]="true" [inputId]="'checked_item_' + i"
                                         [ariaLabel]="'Marcar ítem ' + (i + 1)"></p-checkbox>
                                 </td>
+                                }
                                 <td class="col-item">{{ i + 1 }}</td>
                                 <td class="col-model">
                                     @if (item.kind === 'new') {
@@ -235,6 +299,15 @@
                                                         [attr.aria-label]="'Editar materiales varios del ítem ' + (i + 1)">
                                                         <i class="pi pi-pencil"></i>Editar
                                                     </button>
+                                                    @if (canUngroup(item)) {
+                                                        <button type="button" class="bundle-edit bundle-ungroup" (click)="ungroupBundle(i)"
+                                                            [disabled]="groupMode"
+                                                            pTooltip="Quita este ítem y devuelve los materiales a la proforma como estaban antes de agrupar"
+                                                            tooltipPosition="top"
+                                                            [attr.aria-label]="'Desagrupar materiales varios del ítem ' + (i + 1)">
+                                                            <i class="pi pi-arrow-right-arrow-left"></i>Desagrupar
+                                                        </button>
+                                                    }
                                                 </div>
                                                 <span class="locked-value description">{{ item.description || '—' }}</span>
                                             </div>
@@ -301,7 +374,7 @@
                             </tr>
                         } @empty {
                             <tr>
-                                <td colspan="9" class="items-empty">
+                                <td colspan="10" class="items-empty">
                                     <i class="pi" [ngClass]="loadingMaterials ? 'pi-spin pi-spinner' : 'pi-box'"></i>
                                     {{ loadingMaterials ? 'Cargando materiales...' : 'No hay ítems. El registro técnico no tiene materiales; agregue uno manualmente.' }}
                                 </td>
@@ -375,11 +448,21 @@
         <ng-template pTemplate="header">
             <div class="flex align-items-center gap-2">
                 <span class="bundle-dialog-icon"><i class="pi pi-th-large"></i></span>
-                <h3 class="text-center">{{ isEditingBundle ? 'Editar materiales varios' : 'Materiales varios' }}</h3>
+                <h3 class="text-center">{{ isEditingBundle ? 'Editar materiales varios' : isGroupingBundle ? 'Agrupar en materiales varios' : 'Materiales varios' }}</h3>
             </div>
         </ng-template>
 
         <div class="bundle-editor">
+            @if (isGroupingBundle) {
+                <div class="group-notice" role="note">
+                    <i class="pi pi-info-circle"></i>
+                    <p>
+                        Se cargaron los <strong>{{ groupSelectedCount }} ítems</strong> que seleccionó, con sus precios actuales.
+                        Al confirmar, se quitarán de la proforma y se agregará un solo ítem de materiales varios.
+                        Si quita un material de esta lista, se mantiene en la proforma como estaba.
+                    </p>
+                </div>
+            }
             <div class="items-header">
                 <h4>Materiales <span class="count-badge">{{ bundleDraft.length }}</span></h4>
                 <div class="add-actions" role="group" aria-label="Agregar material">
@@ -435,6 +518,9 @@
                                                 [attr.aria-label]="'Descripción de la fila ' + (j + 1)"></textarea>
                                         </div>
                                         <span class="new-badge">{{ component.material_tech_ticket_id ? 'Producto nuevo · Registro técnico' : 'Producto nuevo' }}</span>
+                                        @if (isGroupedComponent(component)) {
+                                            <span class="from-proforma-badge"><i class="pi pi-arrow-right-arrow-left"></i>Desde la proforma</span>
+                                        }
                                     } @else {
                                         <p-dropdown [options]="catalogMaterials" [ngModel]="component.material_id"
                                             (ngModelChange)="onSelectCatalogMaterial(component, $event)"
@@ -452,6 +538,9 @@
                                         </p-dropdown>
                                         @if (component.model) {
                                             <small class="component-model">Modelo: {{ component.model }}</small>
+                                        }
+                                        @if (isGroupedComponent(component)) {
+                                            <span class="from-proforma-badge"><i class="pi pi-arrow-right-arrow-left"></i>Desde la proforma</span>
                                         }
                                     }
                                 </td>
@@ -516,7 +605,7 @@
                 <div class="bundle-actions">
                     <p-button type="button" label="Cancelar" [outlined]="true" styleClass="cancel-button"
                         (click)="closeBundleDialog()"></p-button>
-                    <p-button type="button" [label]="isEditingBundle ? 'Guardar cambios' : 'Agregar a la proforma'"
+                    <p-button type="button" [label]="isEditingBundle ? 'Guardar cambios' : isGroupingBundle ? 'Agrupar en la proforma' : 'Agregar a la proforma'"
                         icon="pi pi-check" styleClass="save-button" (click)="applyBundle()"></p-button>
                 </div>
             </div>

@@ -78,6 +78,20 @@ export class GlpiService {
         });
     }
 
+    // Historial de la proforma: una versión por cada guardado con cambios (la más reciente primero)
+    getSaleQuoteVersions(idQuote: number) {
+        return this.http.get(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/sale-quotation/${idQuote}/versions`);
+    }
+
+    // PDF de una versión de la proforma, con el formato actual
+    downloadSaleQuoteVersion(idQuote: number, versionNumber: number, inline = false): Observable<HttpResponse<Blob>> {
+        return this.http.get(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/sale-quotation/${idQuote}/versions/${versionNumber}/pdf`, {
+            params: new HttpParams().set('inline', inline),
+            responseType: 'blob',
+            observe: 'response'
+        });
+    }
+
     getClients() {
         return this.http.get(`${environment.apiTicket}/rest/technical-control-api/v1.0/clients`);
     }
