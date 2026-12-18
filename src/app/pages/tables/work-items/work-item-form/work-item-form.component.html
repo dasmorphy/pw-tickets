@@ -91,20 +91,19 @@
             appendTo="body"></p-dropdown>
         </div>
 
-        <div class="field">
-          <label for="wi-scheduled">Fecha programada</label>
-          <input pInputText type="date" id="wi-scheduled" formControlName="scheduled_date" class="w-full" />
-        </div>
+        <!-- Las fechas no se piden al crear: se completan al editar el trabajo -->
+        @if (isEdit) {
+          <div class="field">
+            <label for="wi-scheduled">Fecha programada</label>
+            <input pInputText type="date" id="wi-scheduled" formControlName="scheduled_date" class="w-full" />
+          </div>
 
-        <div class="field">
-          <label for="wi-commitment">Fecha de compromiso <span class="required">*</span></label>
-          <input pInputText type="date" id="wi-commitment" formControlName="commitment_date" class="w-full" />
-          @if (isInvalid('commitment_date')) {
-            <small class="field-error">Indique la fecha de compromiso.</small>
-          } @else {
+          <div class="field">
+            <label for="wi-commitment">Fecha de compromiso</label>
+            <input pInputText type="date" id="wi-commitment" formControlName="commitment_date" class="w-full" />
             <small class="field-hint">Al vencer, el trabajo se marca como retrasado.</small>
-          }
-        </div>
+          </div>
+        }
       </div>
     </div>
 

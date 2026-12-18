@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, effect, inject, signal, untracked } from '@angular/core';
+import { Component, EventEmitter, Input, Output, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -18,6 +18,7 @@ import { GlpiService } from 'src/app/services/glpi.service';
 import { UtilsService } from 'src/app/services/utils.service';
 import { WorkItemService } from 'src/app/services/work-item.service';
 import { WorkItemUiService } from '../work-item-ui.service';
+import { AuthService } from 'src/app/services/auth.service';
 
 const EVENT_ICONS: Record<WorkItemEventType, string> = {
     created: 'pi pi-plus',
@@ -30,6 +31,7 @@ const EVENT_ICONS: Record<WorkItemEventType, string> = {
     checklist: 'pi pi-check-square',
     linked: 'pi pi-link',
     unlinked: 'pi pi-times-circle',
+    deleted: 'pi pi-trash',
 };
 
 const EVENT_LABELS: Record<WorkItemEventType, string> = {
@@ -43,6 +45,7 @@ const EVENT_LABELS: Record<WorkItemEventType, string> = {
     checklist: 'Actualizó el cierre',
     linked: 'Vinculó un caso',
     unlinked: 'Desvinculó un caso',
+    deleted: 'Eliminó el trabajo',
 };
 
 const RECORD_ICONS: Record<LinkedRecordType, string> = {
@@ -67,6 +70,7 @@ export class WorkItemDetailComponent {
     private readonly utilsService = inject(UtilsService);
     private readonly glpiService = inject(GlpiService);
     private readonly router = inject(Router);
+    public readonly authService = inject(AuthService);
 
     @Input() visible = false;
     @Output() visibleChange = new EventEmitter<boolean>();
@@ -80,35 +84,42 @@ export class WorkItemDetailComponent {
     }
     @Output() edit = new EventEmitter<WorkItem>();
     @Output() move = new EventEmitter<{ item: WorkItem; status: WorkItemStatus }>();
+    /** Emite el id del trabajo eliminado */
+    @Output() deleted = new EventEmitter<number>();
 
     private readonly itemId = signal<number | null>(null);
     readonly item = signal<WorkItemDetail | null>(null);
     readonly isLoading = signal(false);
 
+    
     readonly closureChecks = CLOSURE_CHECKS;
     readonly recordTypes: LinkedRecordType[] = ['Inspección', 'Soporte', 'Asistencia'];
     readonly eventIcons = EVENT_ICONS;
     readonly recordIcons = RECORD_ICONS;
-
+    
     /** Estados agrupados por columna para el selector "Mover a" */
     readonly statusGroups = this.service.columns
-        .filter(column => column.key !== 'unassigned')
-        .map(column => ({
-            label: column.label,
-            items: column.statuses.map(status => ({ label: status, value: status })),
-        }));
-
+    .filter(column => column.key !== 'unassigned')
+    .map(column => ({
+        label: column.label,
+        items: column.statuses.map(status => ({ label: status, value: status })),
+    }));
+    
     followUpOpen = false;
     followUp = { situation: '', nextStep: '', nextStepDate: null as string | null };
     comment = '';
     isSaving = false;
     moveTarget: WorkItemStatus | null = null;
-
+    readonly user_permissions_signal = computed(() => this.authService.user_permissions_signal());
+    
     // Vincular un caso existente del mismo cliente
     showLinkDialog = false;
     linkOptions: any[] = [];
     linkSelected: number | null = null;
     loadingLinkOptions = false;
+
+    showDeleteDialog = false;
+    isDeleting = false;
 
     constructor() {
         // Recarga el detalle al cambiar de trabajo y después de cada cambio guardado
@@ -274,6 +285,36 @@ export class WorkItemDetailComponent {
         });
     }
 
+    // ---------- Eliminar ----------
+
+    confirmDelete() {
+        this.showDeleteDialog = true;
+    }
+
+    deleteItem(item: WorkItemDetail) {
+        this.isDeleting = true;
+        this.service.remove(item.id_work_item).subscribe({
+            next: data => {
+                this.isDeleting = false;
+                this.showDeleteDialog = false;
+                // Se suelta el id antes de que `changes` recargue el detalle (ya no existe)
+                this.itemId.set(null);
+                this.item.set(null);
+                const unlinked = data?.unlinked_inspections?.length ?? 0;
+                this.utilsService.onSuccess(unlinked
+                    ? `Trabajo ${item.code} eliminado. ${unlinked} caso(s) quedaron sin trabajo vinculado.`
+                    : `Trabajo ${item.code} eliminado.`);
+                this.deleted.emit(item.id_work_item);
+                this.close();
+            },
+            error: (error: any) => {
+                this.isDeleting = false;
+                this.showDeleteDialog = false;
+                this.onError(error, 'No se pudo eliminar el trabajo.');
+            },
+        });
+    }
+
     private onError(error: any, fallback: string) {
         this.isSaving = false;
         this.utilsService.onError(WorkItemService.errorMessage(error, fallback));
@@ -284,3 +325,4 @@ export class WorkItemDetailComponent {
         }
     }
 }
+

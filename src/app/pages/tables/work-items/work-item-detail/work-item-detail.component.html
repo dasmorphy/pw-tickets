@@ -13,6 +13,12 @@
           <i class="pi pi-pencil"></i>
         </button>
       }
+      @if (item()?.can_manage && user_permissions_signal().includes('ELIMINAR_TRABAJO')) {
+        <button type="button" class="close-button danger" aria-label="Eliminar trabajo" pTooltip="Eliminar"
+          tooltipPosition="bottom" [disabled]="isDeleting" (click)="confirmDelete()">
+          <i class="pi pi-trash"></i>
+        </button>
+      }
       <button type="button" class="close-button" aria-label="Cerrar detalle" (click)="close()">
         <i class="pi pi-times"></i>
       </button>
@@ -147,13 +153,13 @@
             {{ item.assignee_name ?? 'Jefe del área' }}
           </dd>
         </div>
-        <div><dt>Fecha programada</dt><dd>{{ (item.scheduled_date | date: 'dd/MM/yyyy') ?? '—' }}</dd></div>
+        <div><dt>Fecha programada</dt><dd>{{ (item.scheduled_date | date: 'dd/MM/yyyy':'UTC') ?? '—' }}</dd></div>
         <div>
           <dt>Compromiso</dt>
-          <dd [class.text-alert]="item.is_overdue">{{ (item.commitment_date | date: 'dd/MM/yyyy') ?? '—' }}</dd>
+          <dd [class.text-alert]="item.is_overdue">{{ (item.commitment_date | date: 'dd/MM/yyyy':'UTC') ?? '—' }}</dd>
         </div>
-        <div><dt>Creado por</dt><dd>{{ item.created_by ?? '—' }} · {{ item.created_at | date: 'dd/MM/yyyy' }}</dd></div>
-        <div><dt>Última actualización</dt><dd>{{ item.updated_at | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+        <div><dt>Creado por</dt><dd>{{ item.created_by ?? '—' }} · {{ item.created_at | date: 'dd/MM/yyyy':'UTC' }}</dd></div>
+        <div><dt>Última actualización</dt><dd>{{ item.updated_at | date: 'dd/MM/yyyy HH:mm':'UTC' }}</dd></div>
         @if (item.description) {
           <div class="span-2"><dt>Descripción</dt><dd>{{ item.description }}</dd></div>
         }
@@ -236,7 +242,7 @@
               @if (event.note) {
                 <p class="event-note">{{ event.note }}</p>
               }
-              <time>{{ event.created_at | date: 'dd/MM/yyyy HH:mm' }}</time>
+              <time>{{ event.created_at | date: 'dd/MM/yyyy HH:mm':'UTC' }}</time>
             </div>
           </li>
         }
@@ -276,6 +282,31 @@
           <p-button label="Cancelar" [outlined]="true" styleClass="clear-button" (onClick)="showLinkDialog = false"></p-button>
           <p-button label="Vincular" icon="pi pi-link" styleClass="filter-button" [loading]="isSaving"
             (onClick)="linkRecord(item)"></p-button>
+        </div>
+      </ng-template>
+    </p-dialog>
+
+    <p-dialog [visible]="showDeleteDialog" (visibleChange)="!$event && (showDeleteDialog = false)" [modal]="true"
+      [draggable]="false" [resizable]="false" [closable]="false" [closeOnEscape]="!isDeleting"
+      [style]="{ width: 'min(26rem, calc(100vw - 2rem))' }" appendTo="body">
+      <ng-template pTemplate="header">
+        <div class="delete-heading">
+          <i class="pi pi-exclamation-circle"></i>
+          <h2>¿Eliminar trabajo?</h2>
+        </div>
+      </ng-template>
+      <p class="delete-text">
+        Se eliminará el trabajo <strong>{{ item.code }} · {{ item.title }}</strong>.
+        @if (item.linked_records.length) {
+          Los {{ item.linked_records.length }} caso(s) vinculados no se eliminan: solo quedarán sin trabajo asociado.
+        }
+      </p>
+      <ng-template pTemplate="footer">
+        <div class="dialog-actions justify-content-center">
+          <p-button label="Cancelar" [outlined]="true" styleClass="clear-button" [disabled]="isDeleting"
+            (onClick)="showDeleteDialog = false"></p-button>
+          <p-button label="Eliminar" icon="pi pi-trash" severity="danger" styleClass="danger-button" [loading]="isDeleting"
+            (onClick)="deleteItem(item)"></p-button>
         </div>
       </ng-template>
     </p-dialog>

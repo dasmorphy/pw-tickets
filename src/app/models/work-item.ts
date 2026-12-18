@@ -29,7 +29,8 @@ export type WorkItemEventType =
     | 'comment'
     | 'checklist'
     | 'linked'
-    | 'unlinked';
+    | 'unlinked'
+    | 'deleted';
 
 /** Checks de cierre: reemplazan los estados "Finalizado – pendiente ..." del Excel */
 export type ClosureCheck = 'report_delivered' | 'uploaded_to_vision' | 'invoiced';
@@ -54,7 +55,7 @@ export interface WorkItem {
     assignee_name: string | null;
     priority: WorkItemPriority;
     scheduled_date: string | null;
-    commitment_date: string;
+    commitment_date: string | null;
     current_situation: string | null;
     next_step: string | null;
     next_step_date: string | null;
@@ -136,7 +137,7 @@ export interface WorkItemDraft {
     assignee_id: string | null;
     priority: WorkItemPriority;
     scheduled_date: string | null;
-    commitment_date: string;
+    commitment_date: string | null;
     current_situation: string | null;
     next_step: string | null;
     next_step_date: string | null;

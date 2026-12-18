@@ -477,3 +477,42 @@
 
   &:hover
     background: #fdecec
+
+.detail-header .close-button.danger
+  color: #d6362f
+
+  &:hover
+    background: #fdecec
+
+.delete-heading
+  display: flex
+  width: 100%
+  flex-direction: column
+  align-items: center
+  gap: .6rem
+
+  i
+    color: #eb6506
+    font-size: 2.4rem
+
+  h2
+    margin: 0
+    color: #10213e
+    font-size: 1.05rem
+
+.delete-text
+  margin: 0
+  color: #6f7d95
+  font-size: .8rem
+  line-height: 1.5
+  text-align: center
+
+// Sin :host: el diálogo se dibuja en <body> (appendTo), fuera del componente
+::ng-deep .dialog-actions .p-button.danger-button
+  border-color: #d6362f
+  background: #d6362f
+  color: #fff
+
+  &:enabled:hover
+    border-color: #b92b25
+    background: #b92b25

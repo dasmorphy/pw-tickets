@@ -27,7 +27,7 @@ interface WorkItemActor {
 export class WorkItemService {
     private readonly http = inject(HttpClient);
     private readonly userService = inject(UserService);
-    private readonly baseUrl = `${environment.apiTicket}/rest/proxy-glpi-api/v1.0/work-items`;
+    private readonly baseUrl = `http://localhost:2127/rest/proxy-glpi-api/v1.0/work-items`;
 
     readonly columns = BOARD_COLUMNS;
 
@@ -126,6 +126,13 @@ export class WorkItemService {
 
     update(id: number, draft: WorkItemDraft, version: number) {
         return this.mutate(this.http.put<any>(`${this.baseUrl}/${id}`, this.body({ ...draft, version })));
+    }
+
+    /** Borrado lógico; las inspecciones vinculadas solo quedan sin work_item_id */
+    remove(id: number) {
+        return this.mutate<{ id_work_item: number; unlinked_inspections: number[] }>(
+            this.http.delete<any>(`${this.baseUrl}/${id}`, { params: this.actorParams() }),
+        );
     }
 
     changeStatus(id: number, change: WorkItemStatusChange) {

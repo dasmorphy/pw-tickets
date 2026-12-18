@@ -443,7 +443,7 @@
   </p-dialog>
 
   <app-work-item-detail [(visible)]="showDetail" (visibleChange)="onDetailVisibleChange($event)" [workItemId]="selectedId" (edit)="openEdit($event)"
-    (move)="onMoveFromDetail($event)"></app-work-item-detail>
+    (move)="onMoveFromDetail($event)" (deleted)="onDeleted()"></app-work-item-detail>
 
   <app-work-item-form [(visible)]="showForm" [workItem]="formItem" (saved)="onSaved($event)"></app-work-item-form>
 </main>

@@ -58,7 +58,7 @@ export class WorkItemFormComponent {
         assignee_id: [null as string | null],
         priority: ['Media', Validators.required],
         scheduled_date: [null as string | null],
-        commitment_date: [null as string | null, Validators.required],
+        commitment_date: [null as string | null],
         current_situation: [''],
         next_step: [''],
         next_step_date: [null as string | null],
@@ -138,7 +138,7 @@ export class WorkItemFormComponent {
             assignee_id: value.assignee_id ?? null,
             priority: value.priority as WorkItemDraft['priority'],
             scheduled_date: value.scheduled_date || null,
-            commitment_date: value.commitment_date!,
+            commitment_date: value.commitment_date || null,
             current_situation: value.current_situation?.trim() || null,
             next_step: value.next_step?.trim() || null,
             next_step_date: value.next_step_date || null,
@@ -223,6 +223,11 @@ export class WorkItemFormComponent {
         if (roles.includes('proyectos')) {
             users = [];
             users.push('e814c1bf-6626-43da-ac32-b0369a6e9c06'); // Francisco Arroyo
+        }
+
+        if (roles.includes('jefe_sistemas')) {
+            users = [];
+            users.push('fce8fe78-169b-4e9b-bc07-030345265e1d'); // Robin Soledispa
         }
 
         this.loadingUsers = true;

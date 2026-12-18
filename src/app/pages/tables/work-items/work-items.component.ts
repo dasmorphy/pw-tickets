@@ -241,6 +241,12 @@ export class WorkItemsComponent implements OnInit {
         this.showForm = true;
     }
 
+    onDeleted() {
+        this.showDetail = false;
+        this.selectedId = null;
+        this.onDetailVisibleChange(false);
+    }
+
     onSaved(id: number) {
         this.selectedId = id;
         this.showDetail = true;
