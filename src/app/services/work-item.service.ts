@@ -27,7 +27,7 @@ interface WorkItemActor {
 export class WorkItemService {
     private readonly http = inject(HttpClient);
     private readonly userService = inject(UserService);
-    private readonly baseUrl = `http://localhost:2127/rest/proxy-glpi-api/v1.0/work-items`;
+    private readonly baseUrl = `${environment.apiTicket}/rest/proxy-glpi-api/v1.0/work-items`;
 
     readonly columns = BOARD_COLUMNS;
 
