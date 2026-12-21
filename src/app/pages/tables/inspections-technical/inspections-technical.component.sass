@@ -612,6 +612,35 @@ tbody tr
   background: #e8f1fd
   color: #2462a7
 
+.dialog-title-icon.danger
+  background: #fdecec
+  color: #d6362f
+
+.delete-warning
+  display: flex
+  gap: .55rem
+  margin: 0
+  padding: .7rem .8rem
+  border: 1px solid #f6d7b8
+  border-radius: .65rem
+  background: #fff7ef
+  color: #7a4a1d
+  font-size: .76rem
+  line-height: 1.45
+
+  i
+    margin-top: .1rem
+    color: #eb6506
+
+:host::ng-deep .dialog-actions .p-button.danger-button
+  border-color: #d6362f
+  background: #d6362f
+  color: #fff
+
+  &:enabled:hover
+    border-color: #b92b25
+    background: #b92b25
+
 .history-loading
   display: flex
   min-height: 10rem

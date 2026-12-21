@@ -138,6 +138,55 @@
   </ng-template>
 </p-dialog>
 
+<p-dialog [visible]="deleteVisible" (visibleChange)="!$event && closeDeleteDialog()" [modal]="true" [draggable]="false"
+  [resizable]="false" [closable]="false" [closeOnEscape]="!deleting"
+  [style]="{ width: 'min(30rem, calc(100vw - 2rem))' }" styleClass="area-history-dialog">
+  <ng-template pTemplate="header">
+    <div class="dialog-title">
+      <span class="dialog-title-icon danger"><i class="pi pi-trash"></i></span>
+      <div>
+        <h2>¿Eliminar {{ isSupportList ? 'registro' : 'inspección' }}?</h2>
+        <p>{{ selectedInspection?.code ?? 'N/A' }} · {{ selectedInspection?.title_ticket ?? 'Sin título' }}</p>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="project-form mt-3">
+    <div class="project-context">
+      <div>
+        <span>Cliente</span>
+        <strong>{{ selectedInspection?.client_name ?? 'N/A' }}</strong>
+      </div>
+      <div>
+        <span>Área actual</span>
+        <strong>{{ selectedInspection?.management_area ?? 'N/A' }}</strong>
+      </div>
+    </div>
+
+    <p class="delete-warning">
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>Dejará de aparecer junto con sus registros técnicos, gestiones comerciales y financieras, proformas,
+        proyectos y entregas. No se revierte el stock ni las entregas. Seguirá visible en el tablero de trabajos.</span>
+    </p>
+
+    <div class="project-field">
+      <label for="delete-reason">Motivo <span class="m-0" style="color: red;">*</span></label>
+      <textarea pInputTextarea id="delete-reason" [(ngModel)]="deleteReason" rows="3" maxlength="500"
+        placeholder="Ej. Registro duplicado" [disabled]="deleting"
+        [class.ng-invalid]="deleteSubmitted && deleteReasonInvalid"
+        [class.ng-dirty]="deleteSubmitted && deleteReasonInvalid"></textarea>
+      <small class="field-error" *ngIf="deleteSubmitted && deleteReasonInvalid">El motivo es obligatorio.</small>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-actions mt-4">
+      <p-button label="Cancelar" [text]="true" [disabled]="deleting" (onClick)="closeDeleteDialog()"></p-button>
+      <p-button label="Eliminar" icon="pi pi-trash" severity="danger" styleClass="danger-button" [loading]="deleting"
+        (onClick)="deleteInspection()"></p-button>
+    </div>
+  </ng-template>
+</p-dialog>
 
 <main class="inspections-page">
   <section class="inspections-panel" aria-labelledby="inspections-title">

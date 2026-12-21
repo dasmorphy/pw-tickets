@@ -123,6 +123,11 @@ export class InspectionsTechnicalComponent {
   users_intern: any[] = [];
   user_session: any;
 
+  deleteVisible = false;
+  deleting = false;
+  deleteSubmitted = false;
+  deleteReason = '';
+
 
     items: any = [
     {
@@ -147,6 +152,12 @@ export class InspectionsTechnicalComponent {
         // ready_for_project: comercial aprobado y sin proyecto creado (lo calcula el backend)
         visible: () => this.canCreateProject && !!this.selectedInspection?.ready_for_project,
         command: () => this.openProjectDialog()
+    },
+    {
+        label: 'Eliminar',
+        icon: 'pi pi-trash',
+        visible: () => this.canDeleteInspection,
+        command: () => this.openDeleteDialog()
     },
   ];
 
@@ -316,6 +327,56 @@ export class InspectionsTechnicalComponent {
 
   get canCreateProject(): boolean {
     return !!this.user_permissions_signal()?.includes('NUEVO_PROYECTO');
+  }
+
+  get canDeleteInspection(): boolean {
+    return !!this.user_permissions_signal()?.includes('ELIMINAR_INSPECCION');
+  }
+
+  get deleteReasonInvalid(): boolean {
+    return !this.deleteReason.trim();
+  }
+
+  openDeleteDialog(): void {
+    this.deleteReason = '';
+    this.deleteSubmitted = false;
+    this.deleteVisible = true;
+  }
+
+  closeDeleteDialog(): void {
+    if (!this.deleting) {
+      this.deleteVisible = false;
+    }
+  }
+
+  // Borrado lógico: el backend oculta la inspección y sus registros asociados
+  deleteInspection(): void {
+    this.deleteSubmitted = true;
+    const inspectionId = this.selectedInspection?.id_inspection;
+    if (this.deleteReasonInvalid || !inspectionId) {
+      this.utilsService.onWarn('Ingrese el motivo de la eliminación.');
+      return;
+    }
+
+    this.deleting = true;
+    this.glpiService.deleteInspection({
+      inspection_id: inspectionId,
+      reason: this.deleteReason.trim(),
+      user: this.user_session?.user,
+    }).subscribe({
+      next: () => {
+        this.deleting = false;
+        this.deleteVisible = false;
+        this.showDetail = false;
+        this.utilsService.onSuccess('Inspección eliminada correctamente.');
+        this.fetchInspections();
+      },
+      error: (error: any) => {
+        this.deleting = false;
+        console.log(error);
+        this.utilsService.onError(error?.error?.message ?? 'No se pudo eliminar la inspección, por favor intente nuevamente.');
+      }
+    });
   }
 
   get readyInspections(): TechnicalInspection[] {

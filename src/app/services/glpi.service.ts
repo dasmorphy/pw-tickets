@@ -375,6 +375,15 @@ export class GlpiService {
         });
     }
 
+    // Borrado lógico: la inspección y sus registros asociados dejan de aparecer
+    deleteInspection(data: { inspection_id: number; reason: string; user: string }) {
+        return this.http.post(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/delete-inspection`, {
+            data,
+            channel: 'TLSG_WEB',
+            externalTransactionId: uuidv4(),
+        });
+    }
+
     approveTechnicalInspection(data: any) {
         return this.http.post(`${environment.apiTicket}/rest/proxy-glpi-api/v1.0/approve-technical-inspection`, {data});
     }
